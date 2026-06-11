@@ -94,7 +94,7 @@ async def create_room_name_proc(message: types.Message, state: FSMContext):
     await state.update_data(room_name=message.text)
     await message.answer(
         "🎁 <b>Нужны ли исключения?</b>\n\n"
-        "Если да, каждый участник сможет указать одного человека (супруга/супругу), "
+        "Если да, каждый участник сможет указать одного человека, "
         "которому он НЕ должен дарить подарок.\n\n"
         "Выберите:",
         reply_markup=get_exclusion_yes_no_kb(),
@@ -247,7 +247,7 @@ async def join_room_name(message: types.Message, state: FSMContext):
     if room['has_exclusions']:
         await message.answer(
             "🚫 <b>Исключения</b>\n\n"
-            "Укажите <b>@username</b> человека, которому вы НЕ должны дарить подарок.\n"
+            "Укажите <b>@username</b> вашей второй половинки, чтобы этот участник не попался вам при жеребьёвке.\n"
             "Например: @lena\n\n"
             "Или нажмите <b>Пропустить</b>, если исключений нет:",
             reply_markup=get_skip_exclusion_kb(),
