@@ -28,7 +28,7 @@ async def set_current_room(state: FSMContext, room_id: str):
 async def notify_participants(bot, room_id, new_username, new_name, exclude_user_id=None):
     """Уведомить всех участников о новом участнике"""
     participants = await db.get_participants(room_id)
-    notification = f" @{new_username} ({new_name}) присоединился к комнате!"
+    notification = f"🎉 @{new_username} ({new_name}) присоединился к комнате!"
     
     for p in participants:
         if p['user_id'] != exclude_user_id:
@@ -214,7 +214,7 @@ async def join_room_id(message: types.Message, state: FSMContext):
     room = await db.get_room(room_id)
     if not room:
         await message.answer(
-            "❌ Комната не найдена. Проверьте <b>ID</b> и попробуйте снова.",
+            " Комната не найдена. Проверьте <b>ID</b> и попробуйте снова.",
             parse_mode="HTML"
         )
         return
@@ -327,7 +327,7 @@ async def join_room_wishlist_message(message: types.Message, state: FSMContext):
         await state.set_state(None)
         logger.info(f"✅ Пользователь {message.from_user.id} присоединился к комнате {room_id}")
     except Exception as e:
-        logger.error(f"❌ Ошибка в join_room_wishlist_message: {e}", exc_info=True)
+        logger.error(f" Ошибка в join_room_wishlist_message: {e}", exc_info=True)
         await message.answer(f"❌ Произошла ошибка: {e}")
 
 @router.callback_query(F.data == "skip_wishlist", JoinRoomState.waiting_for_wishlist)
@@ -370,7 +370,7 @@ async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMConte
         logger.error(f"❌ Ошибка в join_room_wishlist_skip: {e}", exc_info=True)
         await callback.message.answer(f"❌ Ошибка: {e}")
 
-@router.message(F.text == "⚙️ Управление комнатой")
+@router.message(F.text == "️ Управление комнатой")
 async def manage_room_start(message: types.Message, state: FSMContext):
     logger.info(f"⚙️ Пользователь {message.from_user.id} нажал 'Управление комнатой'")
     
@@ -397,9 +397,15 @@ async def select_room(callback: types.CallbackQuery, state: FSMContext):
     room = await db.get_room(room_id)
     is_owner = (room['owner_id'] == callback.from_user.id)
     
+    # Получаем ссылку на комнату
+    bot_username = os.getenv('BOT_USERNAME')
+    room_link = f"https://t.me/{bot_username}?start={room_id}"
+    
     await callback.message.answer(
         f"🏠 Вы выбрали комнату:\n"
-        f"<b>{room['room_name']}</b>",
+        f"<b>{room['room_name']}</b>\n\n"
+        f"🔗 Ссылка на комнату:\n"
+        f"{room_link}",
         reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=room['is_started']),
         parse_mode="HTML"
     )
@@ -450,9 +456,9 @@ async def view_my_target(callback: types.CallbackQuery, state: FSMContext):
     if target_wishlist and target_wishlist.lower() != "не указано":
         wishlist_text = target_wishlist
     else:
-        wishlist_text = "Отсутствует... Придётся дарить то, что придумаешь. Успехов! "
+        wishlist_text = "Отсутствует... Придётся дарить то, что придумаешь. Успехов! 🎁"
     
-    text = (f" <b>Вы дарите подарок для:</b>\n"
+    text = (f"🎁 <b>Вы дарите подарок для:</b>\n"
             f"👤 @{target_username} ({target_name})\n\n"
             f"📝 <b>Список желаний:</b>\n"
             f"{wishlist_text}\n\n"
@@ -577,13 +583,11 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
     await db.assign_targets(room_id, targets)
     await db.set_game_started(room_id)
 
-    # Сначала отправляем общее сообщение в чат
     await callback.message.answer(
         "🎉 <b>Жребий брошен!</b> Игра началась!",
         parse_mode="HTML"
     )
     
-    # Потом отправляем личные сообщения всем участникам (включая владельца)
     for user_id, target_id in targets.items():
         try:
             target_name = await db.get_user_name(room_id, target_id)
@@ -593,13 +597,13 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
             if target_wishlist and target_wishlist.lower() != "не указано":
                 wishlist_text = target_wishlist
             else:
-                wishlist_text = "Отсутствует... Придётся дарить то, что придумаешь. Успехов! "
+                wishlist_text = "Отсутствует... Придётся дарить то, что придумаешь. Успехов! 🎁"
             
             message_text = (f"🎁 <b>Готовь подарок для:</b>\n"
                            f"👤 @{target_username} ({target_name})\n\n"
                            f"📝 <b>Список желаний:</b>\n"
                            f"{wishlist_text}\n\n"
-                           f"Сделайте его счастливым! 🎅")
+                           f"Сделайте его счастливым! ")
             
             await callback.bot.send_message(user_id, message_text, parse_mode="HTML")
             logger.info(f"✅ Личное сообщение отправлено пользователю {user_id}")
@@ -618,10 +622,10 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
-    logger.info("🔙 Пользователь нажал 'Назад в меню'")
+    logger.info(" Пользователь нажал 'Назад в меню'")
     await state.clear()
     await callback.message.answer(
-        "Привет! Я бот <b>Тайный Санта</b> 🎅\n"
+        "Привет! Я бот <b>Тайный Санта</b> \n"
         "Выберите действие:",
         reply_markup=get_main_keyboard(),
         parse_mode="HTML"
