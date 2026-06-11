@@ -25,6 +25,7 @@ async def init_db():
                 name TEXT,
                 wishlist TEXT,
                 target_user_id INTEGER,
+                username TEXT,
                 PRIMARY KEY (room_id, user_id)
             )
         ''')
@@ -41,14 +42,14 @@ async def create_room(room_id, owner_id, room_name):
         await db.commit()
     logger.info(f"✅ Комната {room_id} создана")
 
-async def add_participant(room_id, user_id, name, wishlist):
+async def add_participant(room_id, user_id, name, wishlist, username):
     """Добавление участника в комнату"""
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute('''
             INSERT OR REPLACE INTO participants 
-            (room_id, user_id, name, wishlist, target_user_id)
-            VALUES (?, ?, ?, ?, NULL)
-        ''', (room_id, user_id, name, wishlist))
+            (room_id, user_id, name, wishlist, target_user_id, username)
+            VALUES (?, ?, ?, ?, NULL, ?)
+        ''', (room_id, user_id, name, wishlist, username))
         await db.commit()
     logger.info(f"✅ Участник {user_id} добавлен в комнату {room_id}")
 
@@ -103,7 +104,7 @@ async def set_game_started(room_id):
     logger.info(f"✅ Игра в комнате {room_id} началась")
 
 async def assign_targets(room_id, user_targets):
-    """Назначить кому кто дарит (user_targets: dict {user_id: target_user_id})"""
+    """Назначить кому кто дарит"""
     async with aiosqlite.connect(DB_PATH) as db:
         for user_id, target_id in user_targets.items():
             await db.execute(
@@ -132,3 +133,13 @@ async def get_user_name(room_id, user_id):
         )
         res = await cursor.fetchone()
         return res[0] if res else "Неизвестно"
+
+async def get_user_username(room_id, user_id):
+    """Получить username участника"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            'SELECT username FROM participants WHERE room_id = ? AND user_id = ?',
+            (room_id, user_id)
+        )
+        res = await cursor.fetchone()
+        return res[0] if res else "без_username"
