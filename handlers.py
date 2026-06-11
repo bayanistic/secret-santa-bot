@@ -729,82 +729,73 @@ async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
     logger.info(f"❌ Пользователь {callback.from_user.id} отменил удаление комнаты {room_id}")
     await callback.answer()
 
-# ========== ПОДДЕРЖКА АВТОРА ЧЕРЕЗ TELEGRAM INVOICE API ==========
+# ========== ПОДДЕРЖКА АВТОРА ЧЕРЕЗ ЗВЁЗДЫ TELEGRAM ==========
 
 @router.message(F.text == "💰 Поддержать автора")
 async def support_start(message: types.Message, state: FSMContext):
-    """Показать меню поддержки"""
+    """Показать меню выбора количества звёзд"""
     await state.clear()
     await message.answer(
         "💖 <b>Поддержать автора</b>\n\n"
-        "Если вам понравился бот, вы можете поддержать его разработку! "
-        "Выберите удобный способ:\n\n"
-        "Ваши данные останутся конфиденциальными — оплата проходит через защищённую систему Telegram.",
+        "Если вам понравился бот, вы можете поддержать его разработку звёздами Telegram!\n\n"
+        "Выберите количество звёзд:\n"
+        "⭐ <b>50</b> — чашка кофе ☕\n"
+        "⭐ <b>100</b> — хороший обед 🍔\n"
+        "⭐ <b>200</b> — большая поддержка 💪\n"
+        "⭐ <b>500</b> — супер-герой! 🦸\n\n"
+        "🔒 <i>Все данные остаются конфиденциальными.</i>",
         reply_markup=get_support_kb(),
         parse_mode="HTML"
     )
 
-@router.callback_query(F.data == "support_stars")
-async def support_stars(callback: types.CallbackQuery):
+async def send_stars_invoice(callback: types.CallbackQuery, star_amount: int):
     """Отправить инвойс на звёзды Telegram"""
-    # Цена в звёздах (XTR) - можно изменить
-    star_amount = 100  # количество звёзд
+    prices = [LabeledPrice(label=f"Поддержка бота ({star_amount}⭐)", amount=star_amount)]
     
-    prices = [LabeledPrice(label="Поддержка бота", amount=star_amount)]
-    
-    await callback.bot.send_invoice(
-        chat_id=callback.from_user.id,
-        title="⭐ Поддержка звёздами",
-        description=(
-            "Спасибо за поддержку! 💖\n\n"
-            "Звёзды помогут развивать бота и добавлять новые функции.\n"
-            "После оплаты звёзды автоматически поступят автору."
-        ),
-        payload=f"support_stars_{callback.from_user.id}",
-        provider_token="",  # Для звёзд токен не нужен!
-        currency="XTR",  # Валюта звёзд Telegram
-        prices=prices,
-        max_tip_amount=500,
-        suggested_tip_amounts=[50, 100, 200, 500],
-    )
-    await callback.answer()
-
-@router.callback_query(F.data == "support_card")
-async def support_card(callback: types.CallbackQuery):
-    """Отправить инвойс на рубли через платёжного провайдера"""
-    # Получаем токен провайдера из переменных окружения
-    provider_token = os.getenv("PAYMENT_PROVIDER_TOKEN")
-    
-    if not provider_token:
+    try:
+        await callback.bot.send_invoice(
+            chat_id=callback.from_user.id,
+            title=f"⭐ Поддержка {star_amount} звёзд",
+            description=(
+                "Спасибо за поддержку! 💖\n\n"
+                "Звёзды помогут развивать бота и добавлять новые функции.\n"
+                "После оплаты звёзды автоматически поступят автору."
+            ),
+            payload=f"support_stars_{star_amount}_{callback.from_user.id}",
+            provider_token="",  # Для звёзд токен не нужен!
+            currency="XTR",  # Валюта звёзд Telegram
+            prices=prices,
+        )
+    except Exception as e:
+        logger.error(f"❌ Ошибка при создании инвойса: {e}")
         await callback.message.answer(
-            "⚠️ <b>Платёжная система временно недоступна</b>\n\n"
-            "Пожалуйста, попробуйте позже или выберите другой способ поддержки.",
+            "❌ Не удалось создать платёж. Попробуйте позже.",
             reply_markup=get_back_kb(),
             parse_mode="HTML"
         )
-        await callback.answer()
-        return
-    
-    # Цена в копейках (100 рублей = 10000 копеек)
-    ruble_amount = 100 * 100  # 100 рублей
-    
-    prices = [LabeledPrice(label="Поддержка бота", amount=ruble_amount)]
-    
-    await callback.bot.send_invoice(
-        chat_id=callback.from_user.id,
-        title="💳 Поддержка рублями",
-        description=(
-            "Спасибо за поддержку! 💖\n\n"
-            "Оплата проходит через защищённую систему Telegram.\n"
-            "Деньги автоматически поступят автору."
-        ),
-        payload=f"support_rub_{callback.from_user.id}",
-        provider_token=provider_token,
-        currency="RUB",
-        prices=prices,
-        max_tip_amount=50000,
-        suggested_tip_amounts=[5000, 10000, 20000, 50000],
-    )
+
+@router.callback_query(F.data == "support_stars_50")
+async def support_stars_50(callback: types.CallbackQuery):
+    """Поддержка 50 звёздами"""
+    await send_stars_invoice(callback, 50)
+    await callback.answer()
+
+@router.callback_query(F.data == "support_stars_100")
+async def support_stars_100(callback: types.CallbackQuery):
+    """Поддержка 100 звёздами"""
+    await send_stars_invoice(callback, 100)
+    await callback.answer()
+
+@router.callback_query(F.data == "support_stars_200")
+async def support_stars_200(callback: types.CallbackQuery):
+    """Поддержка 200 звёздами"""
+    await send_stars_invoice(callback, 200)
+    await callback.answer()
+
+@router.callback_query(F.data == "support_stars_500")
+async def support_stars_500(callback: types.CallbackQuery):
+    """Поддержка 500 звёздами"""
+    await send_stars_invoice(callback, 500)
     await callback.answer()
 
 @router.pre_checkout_query()
@@ -819,22 +810,12 @@ async def successful_payment(message: types.Message):
     
     if payment.invoice_payload.startswith("support_stars"):
         await message.answer(
-            "⭐ <b>Спасибо за звёзды!</b>\n\n"
+            f"⭐ <b>Спасибо за {payment.total_amount} звёзд!</b>\n\n"
             "Ваша поддержка очень важна! 🎉\n"
             "Бот станет ещё лучше благодаря вам! 💖",
             parse_mode="HTML"
         )
         logger.info(f"⭐ Получены звёзды от {message.from_user.id}: {payment.total_amount} XTR")
-    
-    elif payment.invoice_payload.startswith("support_rub"):
-        amount_rubles = payment.total_amount / 100
-        await message.answer(
-            f"💳 <b>Спасибо за {amount_rubles:.0f}₽!</b>\n\n"
-            "Ваша поддержка очень важна! 🎉\n"
-            "Бот станет ещё лучше благодаря вам! 💖",
-            parse_mode="HTML"
-        )
-        logger.info(f"💳 Получены рубли от {message.from_user.id}: {payment.total_amount} RUB")
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
