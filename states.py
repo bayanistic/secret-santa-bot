@@ -4,14 +4,14 @@ class CreateRoomState(StatesGroup):
     """Состояния для создания комнаты"""
     waiting_for_name = State()
     waiting_for_room_name = State()
-    waiting_for_exclusions_choice = State()  # Выбор: нужны ли исключения
+    waiting_for_exclusions_choice = State()
     waiting_for_wishlist = State()
 
 class JoinRoomState(StatesGroup):
     """Состояния для входа в комнату"""
     waiting_for_room_id = State()
     waiting_for_name = State()
-    waiting_for_exclusion = State()  # Ввод исключения
+    waiting_for_exclusion = State()
     waiting_for_wishlist = State()
 
 class EditProfileState(StatesGroup):
@@ -22,3 +22,7 @@ class EditProfileState(StatesGroup):
 class ManageRoomState(StatesGroup):
     """Состояния для управления комнатой"""
     selecting_room = State()
+
+class SupportState(StatesGroup):
+    """Состояния для поддержки автора"""
+    waiting_for_stars_amount = State()  # Ожидание ввода количества звёзд
