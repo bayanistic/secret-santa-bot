@@ -1,6 +1,7 @@
 import random
 import string
 import os
+import logging
 from aiogram import Router, F, types
 from aiogram.fsm.context import FSMContext
 from aiogram.filters import CommandStart, Command
@@ -8,6 +9,7 @@ import database as db
 from states import CreateRoomState, JoinRoomState, EditProfileState
 from keyboards import get_main_keyboard, get_skip_inline_kb, get_room_menu_kb, get_back_kb
 
+logger = logging.getLogger(__name__)
 router = Router()
 
 def generate_room_id():
@@ -20,6 +22,7 @@ async def set_current_room(state: FSMContext, room_id: str):
 
 @router.message(CommandStart())
 async def cmd_start(message: types.Message, state: FSMContext):
+    logger.info(f"Получена команда /start от {message.from_user.id}")
     await state.clear()
     args = message.text.split()
     if len(args) > 1 and args[1].startswith("room_"):
@@ -35,18 +38,21 @@ async def cmd_start(message: types.Message, state: FSMContext):
 
 @router.message(F.text == "🛠️ Создать комнату")
 async def create_room_start(message: types.Message, state: FSMContext):
+    logger.info(f"Пользователь {message.from_user.id} начал создание комнаты")
     await state.clear()
     await message.answer("Введите ваше имя или псевдоним:", reply_markup=get_back_kb())
     await state.set_state(CreateRoomState.waiting_for_name)
 
 @router.message(CreateRoomState.waiting_for_name)
 async def create_room_name(message: types.Message, state: FSMContext):
+    logger.info(f"Пользователь ввёл имя: {message.text}")
     await state.update_data(name=message.text)
     await message.answer("Введите название комнаты:")
     await state.set_state(CreateRoomState.waiting_for_room_name)
 
 @router.message(CreateRoomState.waiting_for_room_name)
 async def create_room_name_proc(message: types.Message, state: FSMContext):
+    logger.info(f"Пользователь ввёл название комнаты: {message.text}")
     await state.update_data(room_name=message.text)
     await message.answer("Напишите список желаний (или нажмите 'Пропустить'):", reply_markup=get_skip_inline_kb())
     await state.set_state(CreateRoomState.waiting_for_wishlist)
@@ -54,6 +60,7 @@ async def create_room_name_proc(message: types.Message, state: FSMContext):
 @router.message(CreateRoomState.waiting_for_wishlist)
 async def create_room_wishlist_message(message: types.Message, state: FSMContext):
     """Обработка текстового сообщения со списком желаний"""
+    logger.info(f"Пользователь ввёл список желаний: {message.text}")
     wishlist = message.text
     data = await state.get_data()
     room_id = generate_room_id()
@@ -74,7 +81,7 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
 @router.callback_query(F.data == "skip_wishlist", CreateRoomState.waiting_for_wishlist)
 async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMContext):
     """Обработка кнопки 'Пропустить' для создания комнаты"""
-    await callback.message.edit_text("Список желаний пропущен.")
+    logger.info("Пользователь нажал 'Пропустить' при создании комнаты")
     await callback.answer()
     
     wishlist = "Не указано"
@@ -96,12 +103,14 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
 
 @router.message(F.text == "🚪 Войти в комнату")
 async def join_room_start(message: types.Message, state: FSMContext):
+    logger.info(f"Пользователь {message.from_user.id} начал вход в комнату")
     await state.clear()
     await message.answer("Введите ID комнаты (6 символов):", reply_markup=get_back_kb())
     await state.set_state(JoinRoomState.waiting_for_room_id)
 
 @router.message(JoinRoomState.waiting_for_room_id)
 async def join_room_id(message: types.Message, state: FSMContext):
+    logger.info(f"Пользователь ввёл ID комнаты: {message.text}")
     room_id = message.text.strip().upper()
     room = await db.get_room(room_id)
     if not room:
@@ -119,6 +128,7 @@ async def join_room_id(message: types.Message, state: FSMContext):
 @router.message(JoinRoomState.waiting_for_wishlist)
 async def join_room_wishlist_message(message: types.Message, state: FSMContext):
     """Обработка текстового сообщения со списком желаний при входе"""
+    logger.info(f"Пользователь ввёл список желаний при входе: {message.text}")
     wishlist = message.text
     await message.answer("Введите ваше имя или псевдоним:")
     await state.update_data(wishlist=wishlist)
@@ -127,7 +137,7 @@ async def join_room_wishlist_message(message: types.Message, state: FSMContext):
 @router.callback_query(F.data == "skip_wishlist", JoinRoomState.waiting_for_wishlist)
 async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMContext):
     """Обработка кнопки 'Пропустить' при входе в комнату"""
-    await callback.message.edit_text("Список желаний пропущен.")
+    logger.info("Пользователь нажал 'Пропустить' при входе в комнату")
     await callback.answer()
     
     wishlist = "Не указано"
@@ -137,6 +147,7 @@ async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMConte
 
 @router.message(JoinRoomState.waiting_for_name)
 async def join_room_name(message: types.Message, state: FSMContext):
+    logger.info(f"Пользователь ввёл имя при входе: {message.text}")
     data = await state.get_data()
     room_id = data['current_room_id']
     await db.add_participant(room_id, message.from_user.id, message.text, data['wishlist'])
@@ -240,7 +251,17 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
                 f"🎁 Ваш подопечный: **{target_name}**\nСделайте его счастливым! 🎅",
                 parse_mode="Markdown"
             )
-        except Exception:
+        except Exception as e:
+            logger.error(f"Ошибка при отправке сообщения пользователю {user_id}: {e}")
             pass  # Если пользователь заблокировал бота
 
     await callback.answer("Игра началась!")
+
+@router.callback_query(F.data == "back_to_menu")
+async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
+    """Обработка кнопки 'Назад в меню'"""
+    logger.info("Пользователь нажал 'Назад в меню'")
+    await state.clear()
+    await callback.message.answer("Привет! Я бот 'Тайный Санта' 🎅\nВыберите действие:", 
+                                  reply_markup=get_main_keyboard())
+    await callback.answer()
