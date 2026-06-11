@@ -3,7 +3,7 @@ from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMar
 def get_main_keyboard():
     """Главная клавиатура с тремя кнопками"""
     kb = ReplyKeyboardMarkup(keyboard=[
-        [KeyboardButton(text="️ Создать комнату")],
+        [KeyboardButton(text="🛠️ Создать комнату")],
         [KeyboardButton(text="🚪 Войти в комнату")],
         [KeyboardButton(text="⚙️ Управление комнатой")]
     ], resize_keyboard=True)
@@ -22,7 +22,7 @@ def get_room_menu_kb(is_owner: bool, is_started: bool):
         [InlineKeyboardButton(text="👥 Участники", callback_data="view_participants")],
         [
             InlineKeyboardButton(text="✏️ Изменить имя", callback_data="edit_name"),
-            InlineKeyboardButton(text="🎁 Изменить желания", callback_data="edit_wishlist")
+            InlineKeyboardButton(text=" Изменить желания", callback_data="edit_wishlist")
         ],
         [InlineKeyboardButton(text="🚪 Покинуть комнату", callback_data="leave_room")]
     ])
