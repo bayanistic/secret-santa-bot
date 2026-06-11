@@ -48,6 +48,26 @@ async def cmd_start(message: types.Message, state: FSMContext):
         room = await db.get_room(room_id)
         if room:
             logger.info(f"🔗 Пользователь перешёл по ссылке в комнату {room_id}")
+            
+            # Проверяем, является ли пользователь уже участником комнаты
+            participants = await db.get_participants(room_id)
+            is_participant = any(p['user_id'] == message.from_user.id for p in participants)
+            
+            if is_participant:
+                # Пользователь уже в комнате — показываем меню
+                await set_current_room(state, room_id)
+                is_owner = (room['owner_id'] == message.from_user.id)
+                
+                await message.answer(
+                    f"🎉 <b>Вы уже участник этой комнаты!</b>\n\n"
+                    f"🏠 <b>{room['room_name']}</b>",
+                    reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=room['is_started']),
+                    parse_mode="HTML"
+                )
+                logger.info(f"✅ Пользователь {message.from_user.id} уже в комнате {room_id}, показано меню")
+                return
+            
+            # Пользователь не в комнате — просим ввести данные
             await set_current_room(state, room_id)
             await message.answer(
                 f"Вы перешли по ссылке в комнату:\n"
@@ -597,7 +617,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
             if target_wishlist and target_wishlist.lower() != "не указано":
                 wishlist_text = target_wishlist
             else:
-                wishlist_text = "Отсутствует... Придётся дарить то, что придумаешь. Успехов! 🎁"
+                wishlist_text = "Отсутствует...\n\nПридётся дарить то, что придумаешь.\nУспехов! 🎁"
             
             message_text = (f"🎁 <b>Готовь подарок для:</b>\n"
                            f"👤 @{target_username} ({target_name})\n\n"
