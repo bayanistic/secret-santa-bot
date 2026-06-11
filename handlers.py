@@ -28,7 +28,7 @@ async def cmd_start(message: types.Message, state: FSMContext):
     await state.clear()
     args = message.text.split()
     
-    # Обработка перехода по ссылке (теперь просто ID без "room_")
+    # Обработка перехода по ссылке
     if len(args) > 1 and args[1].isdigit():
         room_id = args[1]
         room = await db.get_room(room_id)
@@ -55,7 +55,9 @@ async def create_room_start(message: types.Message, state: FSMContext):
 @router.message(CreateRoomState.waiting_for_name)
 async def create_room_name(message: types.Message, state: FSMContext):
     logger.info(f"📝 Пользователь ввёл имя: {message.text}")
-    await state.update_data(name=message.text)
+    # Сохраняем имя и username
+    username = message.from_user.username or "без_username"
+    await state.update_data(name=message.text, username=username)
     await message.answer("Введите название комнаты:")
     await state.set_state(CreateRoomState.waiting_for_room_name)
 
@@ -74,7 +76,7 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         room_id = generate_room_id()
         
         await db.create_room(room_id, message.from_user.id, data['room_name'])
-        await db.add_participant(room_id, message.from_user.id, data['name'], wishlist)
+        await db.add_participant(room_id, message.from_user.id, data['name'], wishlist, data['username'])
         await set_current_room(state, room_id)
 
         bot_username = os.getenv('BOT_USERNAME')
@@ -102,7 +104,7 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
         room_id = generate_room_id()
         
         await db.create_room(room_id, callback.from_user.id, data['room_name'])
-        await db.add_participant(room_id, callback.from_user.id, data['name'], wishlist)
+        await db.add_participant(room_id, callback.from_user.id, data['name'], wishlist, data['username'])
         await set_current_room(state, room_id)
 
         bot_username = os.getenv('BOT_USERNAME')
@@ -131,7 +133,6 @@ async def join_room_start(message: types.Message, state: FSMContext):
 async def join_room_id(message: types.Message, state: FSMContext):
     room_id = message.text.strip()
     
-    # Проверяем что ID состоит только из цифр
     if not room_id.isdigit():
         await message.answer("❌ ID комнаты должен содержать только цифры. Попробуйте снова.")
         return
@@ -146,28 +147,22 @@ async def join_room_id(message: types.Message, state: FSMContext):
         return
 
     await set_current_room(state, room_id)
+    # ИЗМЕНЕНО: Теперь сначала спрашиваем имя, потом желания
+    await message.answer("Введите ваше имя или псевдоним:", reply_markup=get_back_kb())
+    await state.set_state(JoinRoomState.waiting_for_name)
+
+@router.message(JoinRoomState.waiting_for_name)
+async def join_room_name(message: types.Message, state: FSMContext):
+    logger.info(f"📝 Пользователь ввёл имя при входе: {message.text}")
+    username = message.from_user.username or "без_username"
+    await state.update_data(name=message.text, username=username)
     await message.answer("Напишите список желаний (или нажмите 'Пропустить'):", reply_markup=get_skip_inline_kb())
     await state.set_state(JoinRoomState.waiting_for_wishlist)
 
 @router.message(JoinRoomState.waiting_for_wishlist)
 async def join_room_wishlist_message(message: types.Message, state: FSMContext):
-    wishlist = message.text
-    await message.answer("Введите ваше имя или псевдоним:")
-    await state.update_data(wishlist=wishlist)
-    await state.set_state(JoinRoomState.waiting_for_name)
-
-@router.callback_query(F.data == "skip_wishlist", JoinRoomState.waiting_for_wishlist)
-async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMContext):
-    await callback.answer()
-    wishlist = "Не указано"
-    await callback.message.answer("Введите ваше имя или псевдоним:")
-    await state.update_data(wishlist=wishlist)
-    await state.set_state(JoinRoomState.waiting_for_name)
-
-@router.message(JoinRoomState.waiting_for_name)
-async def join_room_name(message: types.Message, state: FSMContext):
     try:
-        logger.info(f"📝 Пользователь ввёл имя при входе: {message.text}")
+        wishlist = message.text
         data = await state.get_data()
         room_id = data.get('current_room_id')
         
@@ -176,9 +171,7 @@ async def join_room_name(message: types.Message, state: FSMContext):
             await state.clear()
             return
 
-        wishlist = data.get('wishlist', 'Не указано')
-        
-        await db.add_participant(room_id, message.from_user.id, message.text, wishlist)
+        await db.add_participant(room_id, message.from_user.id, data['name'], wishlist, data['username'])
         
         room = await db.get_room(room_id)
         is_owner = (room['owner_id'] == message.from_user.id)
@@ -191,8 +184,37 @@ async def join_room_name(message: types.Message, state: FSMContext):
         await state.set_state(None)
         logger.info(f"✅ Пользователь {message.from_user.id} присоединился к комнате {room_id}")
     except Exception as e:
-        logger.error(f"❌ Ошибка в join_room_name: {e}", exc_info=True)
-        await message.answer(f"❌ Произошла ошибка при входе: {e}")
+        logger.error(f"❌ Ошибка в join_room_wishlist_message: {e}", exc_info=True)
+        await message.answer(f"❌ Произошла ошибка: {e}")
+
+@router.callback_query(F.data == "skip_wishlist", JoinRoomState.waiting_for_wishlist)
+async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMContext):
+    try:
+        await callback.answer()
+        wishlist = "Не указано"
+        data = await state.get_data()
+        room_id = data.get('current_room_id')
+        
+        if not room_id:
+            await callback.message.answer("❌ Ошибка: комната не найдена.")
+            await state.clear()
+            return
+
+        await db.add_participant(room_id, callback.from_user.id, data['name'], wishlist, data['username'])
+        
+        room = await db.get_room(room_id)
+        is_owner = (room['owner_id'] == callback.from_user.id)
+        
+        await callback.message.answer(
+            f"✅ Вы успешно присоединились к комнате '<b>{room['room_name']}</b>'!", 
+            reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=False),
+            parse_mode="HTML"
+        )
+        await state.set_state(None)
+        logger.info(f"✅ Пользователь {callback.from_user.id} присоединился к комнате {room_id} (пропуск wishlist)")
+    except Exception as e:
+        logger.error(f"❌ Ошибка в join_room_wishlist_skip: {e}", exc_info=True)
+        await callback.message.answer(f"❌ Ошибка: {e}")
 
 @router.callback_query(F.data == "view_participants")
 async def view_participants(callback: types.CallbackQuery, state: FSMContext):
@@ -205,7 +227,9 @@ async def view_participants(callback: types.CallbackQuery, state: FSMContext):
     participants = await db.get_participants(room_id)
     text = "👥 <b>Участники комнаты:</b>\n\n"
     for p in participants:
-        text += f"🎅 {p['name']}\n🎁 Желания: {p['wishlist']}\n\n"
+        # ИЗМЕНЕНО: Теперь показываем @username (имя)
+        username = p['username'] if p['username'] else "без_username"
+        text += f"🎅 @{username} (<i>{p['name']}</i>)\n🎁 Желания: {p['wishlist']}\n\n"
     
     await callback.message.answer(text, parse_mode="HTML", reply_markup=get_back_kb())
     await callback.answer()
@@ -276,12 +300,15 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
 
     await callback.message.answer("🎉 Жребий брошен! Игра началась!\nКаждый участник получил имя того, кому он дарит подарок.")
     
+    # ИЗМЕНЕНО: Теперь отправляем "Готовь подарок для"
     for user_id, target_id in targets.items():
         try:
             target_name = await db.get_user_name(room_id, target_id)
+            target_username = await db.get_user_username(room_id, target_id)
+            
             await callback.bot.send_message(
                 user_id, 
-                f"🎁 Ваш подопечный: <b>{target_name}</b>\nСделайте его счастливым! 🎅",
+                f"🎁 <b>Готовь подарок для:</b> @{target_username} (<i>{target_name}</i>)\nСделайте его счастливым! 🎅",
                 parse_mode="HTML"
             )
         except Exception as e:
