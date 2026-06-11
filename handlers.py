@@ -351,7 +351,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
             target_username = await db.get_user_username(room_id, target_id)
             target_wishlist = await db.get_user_wishlist(room_id, target_id)
             
-            message_text = (f"🎁 <b>Готовь подарок для:</b> @{target_username} (<i>{target_name}</i>)\n\n"
+            message_text = (f"🎁 <b>Готовь подарок для:</b><br>@{target_username} (<i>{target_name}</i>)\n\n"
                            f"📝 <b>Список желаний:</b>\n{target_wishlist}\n\n"
                            f"Сделайте его счастливым! 🎅")
             
