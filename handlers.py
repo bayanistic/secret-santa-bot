@@ -9,7 +9,8 @@ import database as db
 from states import CreateRoomState, JoinRoomState, EditProfileState, ManageRoomState
 from keyboards import (
     get_main_keyboard, get_skip_inline_kb, get_room_menu_kb, get_back_kb, 
-    get_rooms_list_kb, get_exclusion_yes_no_kb, get_skip_exclusion_kb
+    get_rooms_list_kb, get_exclusion_yes_no_kb, get_skip_exclusion_kb,
+    get_delete_confirm_kb
 )
 
 logger = logging.getLogger(__name__)
@@ -639,6 +640,103 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
                 logger.error(f"❌ Не удалось отправить даже упрощённое сообщение пользователю {user_id}: {e2}")
 
     await callback.answer("Игра началась!")
+
+@router.callback_query(F.data == "delete_room_confirm")
+async def delete_room_confirm(callback: types.CallbackQuery, state: FSMContext):
+    """Запрос подтверждения удаления комнаты"""
+    data = await state.get_data()
+    room_id = data.get('current_room_id')
+    
+    if not room_id:
+        await callback.answer("Сначала выберите комнату.", show_alert=True)
+        return
+    
+    room = await db.get_room(room_id)
+    
+    # Проверяем что пользователь - владелец
+    if room['owner_id'] != callback.from_user.id:
+        await callback.answer("Только владелец может удалить комнату!", show_alert=True)
+        return
+    
+    await callback.message.answer(
+        f"⚠️ <b>Вы уверены, что хотите удалить комнату?</b>\n\n"
+        f"🏠 <b>{room['room_name']}</b>\n\n"
+        f"❗ Это действие нельзя отменить!\n"
+        f"Все участники и данные будут удалены.",
+        reply_markup=get_delete_confirm_kb(),
+        parse_mode="HTML"
+    )
+    await callback.answer()
+
+@router.callback_query(F.data == "delete_room_yes")
+async def delete_room_yes(callback: types.CallbackQuery, state: FSMContext):
+    """Подтверждение удаления комнаты"""
+    data = await state.get_data()
+    room_id = data.get('current_room_id')
+    
+    if not room_id:
+        await callback.answer("Комната не найдена.", show_alert=True)
+        return
+    
+    room = await db.get_room(room_id)
+    
+    # Проверяем что пользователь - владелец
+    if room['owner_id'] != callback.from_user.id:
+        await callback.answer("Только владелец может удалить комнату!", show_alert=True)
+        return
+    
+    room_name = room['room_name']
+    
+    try:
+        # Удаляем комнату и все связанные данные
+        await db.delete_room(room_id)
+        
+        # Очищаем состояние
+        await state.clear()
+        
+        await callback.message.answer(
+            f"🗑️ Комната <b>{room_name}</b> успешно удалена!",
+            reply_markup=get_main_keyboard(),
+            parse_mode="HTML"
+        )
+        logger.info(f"🗑️ Пользователь {callback.from_user.id} удалил комнату {room_id}")
+    except Exception as e:
+        logger.error(f"❌ Ошибка при удалении комнаты: {e}")
+        await callback.message.answer(
+            f"❌ Ошибка при удалении комнаты: {e}",
+            parse_mode="HTML"
+        )
+    
+    await callback.answer()
+
+@router.callback_query(F.data == "delete_room_no")
+async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
+    """Отмена удаления комнаты"""
+    data = await state.get_data()
+    room_id = data.get('current_room_id')
+    
+    if not room_id:
+        await callback.answer("Комната не найдена.", show_alert=True)
+        return
+    
+    room = await db.get_room(room_id)
+    is_owner = (room['owner_id'] == callback.from_user.id)
+    
+    # Получаем ссылку на комнату
+    bot_username = os.getenv('BOT_USERNAME')
+    room_link = f"https://t.me/{bot_username}?start={room_id}"
+    
+    await callback.message.answer(
+        f"❌ Удаление отменено.\n\n"
+        f"🏠 Вы выбрали комнату:\n"
+        f"<b>{room['room_name']}</b>\n\n"
+        f"🔗 Ссылка на комнату:\n"
+        f"{room_link}",
+        reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=room['is_started']),
+        parse_mode="HTML"
+    )
+    logger.info(f"❌ Пользователь {callback.from_user.id} отменил удаление комнаты {room_id}")
+    await callback.answer()
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
