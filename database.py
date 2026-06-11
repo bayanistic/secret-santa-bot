@@ -12,9 +12,10 @@ os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 logger.info(f"📂 Путь к базе данных: {DB_PATH}")
 
 async def init_db():
-    """Инициализация базы данных"""
+    """Инициализация базы данных с миграцией"""
     logger.info(f"🔄 Инициализация базы данных по пути: {DB_PATH}")
     async with aiosqlite.connect(DB_PATH) as db:
+        # Создаём основные таблицы
         await db.execute('''
             CREATE TABLE IF NOT EXISTS rooms (
                 room_id TEXT PRIMARY KEY,
@@ -35,7 +36,6 @@ async def init_db():
                 PRIMARY KEY (room_id, user_id)
             )
         ''')
-        # Таблица исключений
         await db.execute('''
             CREATE TABLE IF NOT EXISTS exclusions (
                 room_id TEXT,
@@ -44,6 +44,21 @@ async def init_db():
                 PRIMARY KEY (room_id, user_id)
             )
         ''')
+        
+        # МИГРАЦИЯ: добавляем столбец has_exclusions если его нет
+        try:
+            cursor = await db.execute("PRAGMA table_info(rooms)")
+            columns = await cursor.fetchall()
+            column_names = [col[1] for col in columns]
+            
+            if 'has_exclusions' not in column_names:
+                logger.info(" Добавляем столбец has_exclusions в таблицу rooms...")
+                await db.execute('ALTER TABLE rooms ADD COLUMN has_exclusions INTEGER DEFAULT 0')
+                await db.commit()
+                logger.info("✅ Столбец has_exclusions добавлен")
+        except Exception as e:
+            logger.error(f"Ошибка при миграции: {e}")
+        
         await db.commit()
     logger.info("✅ База данных инициализирована")
 
