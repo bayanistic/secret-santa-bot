@@ -229,3 +229,15 @@ async def get_user_id_by_username(room_id, username):
         )
         res = await cursor.fetchone()
         return res[0] if res else None
+
+async def delete_room(room_id):
+    """Полное удаление комнаты и всех связанных данных"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        # Удаляем исключения
+        await db.execute('DELETE FROM exclusions WHERE room_id = ?', (room_id,))
+        # Удаляем участников
+        await db.execute('DELETE FROM participants WHERE room_id = ?', (room_id,))
+        # Удаляем саму комнату
+        await db.execute('DELETE FROM rooms WHERE room_id = ?', (room_id,))
+        await db.commit()
+    logger.info(f"🗑️ Комната {room_id} полностью удалена")
