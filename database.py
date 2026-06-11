@@ -1,9 +1,14 @@
 import aiosqlite
 import os
+import logging
+
+logger = logging.getLogger(__name__)
 
 DB_PATH = "santa_bot.db"
 
 async def init_db():
+    """Инициализация базы данных"""
+    logger.info("Инициализация базы данных...")
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute('''
             CREATE TABLE IF NOT EXISTS rooms (
@@ -24,67 +29,106 @@ async def init_db():
             )
         ''')
         await db.commit()
+    logger.info("✅ База данных инициализирована")
 
 async def create_room(room_id, owner_id, room_name):
+    """Создание новой комнаты"""
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute('INSERT INTO rooms (room_id, owner_id, room_name) VALUES (?, ?, ?)',
-                         (room_id, owner_id, room_name))
+        await db.execute(
+            'INSERT INTO rooms (room_id, owner_id, room_name) VALUES (?, ?, ?)',
+            (room_id, owner_id, room_name)
+        )
         await db.commit()
+    logger.info(f"✅ Комната {room_id} создана")
 
 async def add_participant(room_id, user_id, name, wishlist):
+    """Добавление участника в комнату"""
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute('''
-            INSERT OR REPLACE INTO participants (room_id, user_id, name, wishlist, target_user_id)
+            INSERT OR REPLACE INTO participants 
+            (room_id, user_id, name, wishlist, target_user_id)
             VALUES (?, ?, ?, ?, NULL)
         ''', (room_id, user_id, name, wishlist))
         await db.commit()
+    logger.info(f"✅ Участник {user_id} добавлен в комнату {room_id}")
 
 async def get_room(room_id):
+    """Получение информации о комнате"""
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         cursor = await db.execute('SELECT * FROM rooms WHERE room_id = ?', (room_id,))
         return await cursor.fetchone()
 
 async def get_participants(room_id):
+    """Получение списка участников комнаты"""
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         cursor = await db.execute('SELECT * FROM participants WHERE room_id = ?', (room_id,))
         return await cursor.fetchall()
 
 async def update_participant(room_id, user_id, name=None, wishlist=None):
+    """Обновление данных участника"""
     async with aiosqlite.connect(DB_PATH) as db:
         if name:
-            await db.execute('UPDATE participants SET name = ? WHERE room_id = ? AND user_id = ?', (name, room_id, user_id))
+            await db.execute(
+                'UPDATE participants SET name = ? WHERE room_id = ? AND user_id = ?',
+                (name, room_id, user_id)
+            )
         if wishlist:
-            await db.execute('UPDATE participants SET wishlist = ? WHERE room_id = ? AND user_id = ?', (wishlist, room_id, user_id))
+            await db.execute(
+                'UPDATE participants SET wishlist = ? WHERE room_id = ? AND user_id = ?',
+                (wishlist, room_id, user_id)
+            )
         await db.commit()
+    logger.info(f"✅ Данные участника {user_id} обновлены")
 
 async def remove_participant(room_id, user_id):
+    """Удаление участника из комнаты"""
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute('DELETE FROM participants WHERE room_id = ? AND user_id = ?', (room_id, user_id))
+        await db.execute(
+            'DELETE FROM participants WHERE room_id = ? AND user_id = ?',
+            (room_id, user_id)
+        )
         await db.commit()
+    logger.info(f"✅ Участник {user_id} удалён из комнаты {room_id}")
 
 async def set_game_started(room_id):
+    """Отметить что игра началась"""
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute('UPDATE rooms SET is_started = 1 WHERE room_id = ?', (room_id,))
+        await db.execute(
+            'UPDATE rooms SET is_started = 1 WHERE room_id = ?',
+            (room_id,)
+        )
         await db.commit()
+    logger.info(f"✅ Игра в комнате {room_id} началась")
 
 async def assign_targets(room_id, user_targets):
-    """user_targets: dict {user_id: target_user_id}"""
+    """Назначить кому кто дарит (user_targets: dict {user_id: target_user_id})"""
     async with aiosqlite.connect(DB_PATH) as db:
         for user_id, target_id in user_targets.items():
-            await db.execute('UPDATE participants SET target_user_id = ? WHERE room_id = ? AND user_id = ?',
-                             (target_id, room_id, user_id))
+            await db.execute(
+                'UPDATE participants SET target_user_id = ? WHERE room_id = ? AND user_id = ?',
+                (target_id, room_id, user_id)
+            )
         await db.commit()
+    logger.info(f"✅ Жребий брошен в комнате {room_id}")
 
 async def get_target(room_id, user_id):
+    """Получить ID того, кому пользователь дарит"""
     async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute('SELECT target_user_id FROM participants WHERE room_id = ? AND user_id = ?', (room_id, user_id))
+        cursor = await db.execute(
+            'SELECT target_user_id FROM participants WHERE room_id = ? AND user_id = ?',
+            (room_id, user_id)
+        )
         res = await cursor.fetchone()
         return res[0] if res else None
 
 async def get_user_name(room_id, user_id):
+    """Получить имя участника"""
     async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute('SELECT name FROM participants WHERE room_id = ? AND user_id = ?', (room_id, user_id))
+        cursor = await db.execute(
+            'SELECT name FROM participants WHERE room_id = ? AND user_id = ?',
+            (room_id, user_id)
+        )
         res = await cursor.fetchone()
         return res[0] if res else "Неизвестно"
