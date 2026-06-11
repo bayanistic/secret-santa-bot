@@ -4,11 +4,17 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-DB_PATH = "santa_bot.db"
+# 🎯 ИСПОЛЬЗУЕМ PERSISTENT VOLUME
+# Путь берём из переменной окружения, по умолчанию /app/data/santa_bot.db
+DB_PATH = os.getenv("DATABASE_PATH", "/app/data/santa_bot.db")
+
+# Создаём папку data, если её нет
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+logger.info(f"📂 Путь к базе данных: {DB_PATH}")
 
 async def init_db():
     """Инициализация базы данных"""
-    logger.info("Инициализация базы данных...")
+    logger.info(f"🔄 Инициализация базы данных по пути: {DB_PATH}")
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute('''
             CREATE TABLE IF NOT EXISTS rooms (
