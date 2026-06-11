@@ -35,10 +35,12 @@ def get_skip_exclusion_kb():
     return kb
 
 def get_support_kb():
-    """Клавиатура выбора способа поддержки"""
+    """Клавиатура выбора количества звёзд для поддержки"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="⭐ Звёздами Telegram", callback_data="support_stars")],
-        [InlineKeyboardButton(text="💳 Банковской картой", callback_data="support_card")],
+        [InlineKeyboardButton(text="⭐ 50 звёзд", callback_data="support_stars_50")],
+        [InlineKeyboardButton(text="⭐ 100 звёзд", callback_data="support_stars_100")],
+        [InlineKeyboardButton(text="⭐ 200 звёзд", callback_data="support_stars_200")],
+        [InlineKeyboardButton(text="⭐ 500 звёзд", callback_data="support_stars_500")],
         [InlineKeyboardButton(text="🔙 Назад в меню", callback_data="back_to_menu")]
     ])
     return kb
