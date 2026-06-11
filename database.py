@@ -4,8 +4,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# 🎯 ИСПОЛЬЗУЕМ PERSISTENT VOLUME
-# Путь берём из переменной окружения, по умолчанию /app/data/santa_bot.db
+# Используем persistent volume для хранения БД
 DB_PATH = os.getenv("DATABASE_PATH", "/app/data/santa_bot.db")
 
 # Создаём папку data, если её нет
@@ -21,7 +20,8 @@ async def init_db():
                 room_id TEXT PRIMARY KEY,
                 owner_id INTEGER,
                 room_name TEXT,
-                is_started INTEGER DEFAULT 0
+                is_started INTEGER DEFAULT 0,
+                has_exclusions INTEGER DEFAULT 0
             )
         ''')
         await db.execute('''
@@ -35,18 +35,27 @@ async def init_db():
                 PRIMARY KEY (room_id, user_id)
             )
         ''')
+        # Таблица исключений
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS exclusions (
+                room_id TEXT,
+                user_id INTEGER,
+                excluded_username TEXT,
+                PRIMARY KEY (room_id, user_id)
+            )
+        ''')
         await db.commit()
     logger.info("✅ База данных инициализирована")
 
-async def create_room(room_id, owner_id, room_name):
+async def create_room(room_id, owner_id, room_name, has_exclusions=False):
     """Создание новой комнаты"""
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute(
-            'INSERT INTO rooms (room_id, owner_id, room_name) VALUES (?, ?, ?)',
-            (room_id, owner_id, room_name)
+            'INSERT INTO rooms (room_id, owner_id, room_name, has_exclusions) VALUES (?, ?, ?, ?)',
+            (room_id, owner_id, room_name, 1 if has_exclusions else 0)
         )
         await db.commit()
-    logger.info(f"✅ Комната {room_id} создана")
+    logger.info(f"✅ Комната {room_id} создана (исключения: {has_exclusions})")
 
 async def add_participant(room_id, user_id, name, wishlist, username):
     """Добавление участника в комнату"""
@@ -58,6 +67,27 @@ async def add_participant(room_id, user_id, name, wishlist, username):
         ''', (room_id, user_id, name, wishlist, username))
         await db.commit()
     logger.info(f"✅ Участник {user_id} добавлен в комнату {room_id}")
+
+async def add_exclusion(room_id, user_id, excluded_username):
+    """Добавить исключение"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute('''
+            INSERT OR REPLACE INTO exclusions 
+            (room_id, user_id, excluded_username)
+            VALUES (?, ?, ?)
+        ''', (room_id, user_id, excluded_username.lower()))
+        await db.commit()
+    logger.info(f"✅ Добавлено исключение: пользователь {user_id} исключил @{excluded_username}")
+
+async def get_exclusion(room_id, user_id):
+    """Получить исключение пользователя"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            'SELECT excluded_username FROM exclusions WHERE room_id = ? AND user_id = ?',
+            (room_id, user_id)
+        )
+        res = await cursor.fetchone()
+        return res[0] if res else None
 
 async def get_room(room_id):
     """Получение информации о комнате"""
@@ -94,6 +124,10 @@ async def remove_participant(room_id, user_id):
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute(
             'DELETE FROM participants WHERE room_id = ? AND user_id = ?',
+            (room_id, user_id)
+        )
+        await db.execute(
+            'DELETE FROM exclusions WHERE room_id = ? AND user_id = ?',
             (room_id, user_id)
         )
         await db.commit()
@@ -170,3 +204,13 @@ async def get_user_rooms(user_id):
             WHERE p.user_id = ?
         ''', (user_id,))
         return await cursor.fetchall()
+
+async def get_user_id_by_username(room_id, username):
+    """Получить user_id по username"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            'SELECT user_id FROM participants WHERE room_id = ? AND LOWER(username) = ?',
+            (room_id, username.lower())
+        )
+        res = await cursor.fetchone()
+        return res[0] if res else None
