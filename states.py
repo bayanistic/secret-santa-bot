@@ -25,4 +25,4 @@ class ManageRoomState(StatesGroup):
 
 class SupportState(StatesGroup):
     """Состояния для поддержки автора"""
-    waiting_for_stars_amount = State()  # Ожидание ввода количества звёзд
+    waiting_for_stars_amount = State()
