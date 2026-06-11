@@ -11,8 +11,8 @@ class JoinRoomState(StatesGroup):
     """Состояния для входа в комнату"""
     waiting_for_room_id = State()
     waiting_for_name = State()
-    waiting_for_wishlist = State()
     waiting_for_exclusion = State()  # Ввод исключения
+    waiting_for_wishlist = State()
 
 class EditProfileState(StatesGroup):
     """Состояния для редактирования профиля"""
