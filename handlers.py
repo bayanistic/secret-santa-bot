@@ -5,12 +5,13 @@ import logging
 from aiogram import Router, F, types
 from aiogram.fsm.context import FSMContext
 from aiogram.filters import CommandStart, Command
+from aiogram.types import LabeledPrice
 import database as db
 from states import CreateRoomState, JoinRoomState, EditProfileState, ManageRoomState
 from keyboards import (
     get_main_keyboard, get_skip_inline_kb, get_room_menu_kb, get_back_kb, 
     get_rooms_list_kb, get_exclusion_yes_no_kb, get_skip_exclusion_kb,
-    get_delete_confirm_kb
+    get_delete_confirm_kb, get_support_kb
 )
 
 logger = logging.getLogger(__name__)
@@ -50,12 +51,10 @@ async def cmd_start(message: types.Message, state: FSMContext):
         if room:
             logger.info(f"🔗 Пользователь перешёл по ссылке в комнату {room_id}")
             
-            # Проверяем, является ли пользователь уже участником комнаты
             participants = await db.get_participants(room_id)
             is_participant = any(p['user_id'] == message.from_user.id for p in participants)
             
             if is_participant:
-                # Пользователь уже в комнате — показываем меню
                 await set_current_room(state, room_id)
                 is_owner = (room['owner_id'] == message.from_user.id)
                 
@@ -68,7 +67,6 @@ async def cmd_start(message: types.Message, state: FSMContext):
                 logger.info(f"✅ Пользователь {message.from_user.id} уже в комнате {room_id}, показано меню")
                 return
             
-            # Пользователь не в комнате — просим ввести данные
             await set_current_room(state, room_id)
             await message.answer(
                 f"Вы перешли по ссылке в комнату:\n"
@@ -418,7 +416,6 @@ async def select_room(callback: types.CallbackQuery, state: FSMContext):
     room = await db.get_room(room_id)
     is_owner = (room['owner_id'] == callback.from_user.id)
     
-    # Получаем ссылку на комнату
     bot_username = os.getenv('BOT_USERNAME')
     room_link = f"https://t.me/{bot_username}?start={room_id}"
     
@@ -653,7 +650,6 @@ async def delete_room_confirm(callback: types.CallbackQuery, state: FSMContext):
     
     room = await db.get_room(room_id)
     
-    # Проверяем что пользователь - владелец
     if room['owner_id'] != callback.from_user.id:
         await callback.answer("Только владелец может удалить комнату!", show_alert=True)
         return
@@ -680,7 +676,6 @@ async def delete_room_yes(callback: types.CallbackQuery, state: FSMContext):
     
     room = await db.get_room(room_id)
     
-    # Проверяем что пользователь - владелец
     if room['owner_id'] != callback.from_user.id:
         await callback.answer("Только владелец может удалить комнату!", show_alert=True)
         return
@@ -688,10 +683,7 @@ async def delete_room_yes(callback: types.CallbackQuery, state: FSMContext):
     room_name = room['room_name']
     
     try:
-        # Удаляем комнату и все связанные данные
         await db.delete_room(room_id)
-        
-        # Очищаем состояние
         await state.clear()
         
         await callback.message.answer(
@@ -722,7 +714,6 @@ async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
     room = await db.get_room(room_id)
     is_owner = (room['owner_id'] == callback.from_user.id)
     
-    # Получаем ссылку на комнату
     bot_username = os.getenv('BOT_USERNAME')
     room_link = f"https://t.me/{bot_username}?start={room_id}"
     
@@ -737,6 +728,113 @@ async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
     )
     logger.info(f"❌ Пользователь {callback.from_user.id} отменил удаление комнаты {room_id}")
     await callback.answer()
+
+# ========== ПОДДЕРЖКА АВТОРА ЧЕРЕЗ TELEGRAM INVOICE API ==========
+
+@router.message(F.text == "💰 Поддержать автора")
+async def support_start(message: types.Message, state: FSMContext):
+    """Показать меню поддержки"""
+    await state.clear()
+    await message.answer(
+        "💖 <b>Поддержать автора</b>\n\n"
+        "Если вам понравился бот, вы можете поддержать его разработку! "
+        "Выберите удобный способ:\n\n"
+        "Ваши данные останутся конфиденциальными — оплата проходит через защищённую систему Telegram.",
+        reply_markup=get_support_kb(),
+        parse_mode="HTML"
+    )
+
+@router.callback_query(F.data == "support_stars")
+async def support_stars(callback: types.CallbackQuery):
+    """Отправить инвойс на звёзды Telegram"""
+    # Цена в звёздах (XTR) - можно изменить
+    star_amount = 100  # количество звёзд
+    
+    prices = [LabeledPrice(label="Поддержка бота", amount=star_amount)]
+    
+    await callback.bot.send_invoice(
+        chat_id=callback.from_user.id,
+        title="⭐ Поддержка звёздами",
+        description=(
+            "Спасибо за поддержку! 💖\n\n"
+            "Звёзды помогут развивать бота и добавлять новые функции.\n"
+            "После оплаты звёзды автоматически поступят автору."
+        ),
+        payload=f"support_stars_{callback.from_user.id}",
+        provider_token="",  # Для звёзд токен не нужен!
+        currency="XTR",  # Валюта звёзд Telegram
+        prices=prices,
+        max_tip_amount=500,
+        suggested_tip_amounts=[50, 100, 200, 500],
+    )
+    await callback.answer()
+
+@router.callback_query(F.data == "support_card")
+async def support_card(callback: types.CallbackQuery):
+    """Отправить инвойс на рубли через платёжного провайдера"""
+    # Получаем токен провайдера из переменных окружения
+    provider_token = os.getenv("PAYMENT_PROVIDER_TOKEN")
+    
+    if not provider_token:
+        await callback.message.answer(
+            "⚠️ <b>Платёжная система временно недоступна</b>\n\n"
+            "Пожалуйста, попробуйте позже или выберите другой способ поддержки.",
+            reply_markup=get_back_kb(),
+            parse_mode="HTML"
+        )
+        await callback.answer()
+        return
+    
+    # Цена в копейках (100 рублей = 10000 копеек)
+    ruble_amount = 100 * 100  # 100 рублей
+    
+    prices = [LabeledPrice(label="Поддержка бота", amount=ruble_amount)]
+    
+    await callback.bot.send_invoice(
+        chat_id=callback.from_user.id,
+        title="💳 Поддержка рублями",
+        description=(
+            "Спасибо за поддержку! 💖\n\n"
+            "Оплата проходит через защищённую систему Telegram.\n"
+            "Деньги автоматически поступят автору."
+        ),
+        payload=f"support_rub_{callback.from_user.id}",
+        provider_token=provider_token,
+        currency="RUB",
+        prices=prices,
+        max_tip_amount=50000,
+        suggested_tip_amounts=[5000, 10000, 20000, 50000],
+    )
+    await callback.answer()
+
+@router.pre_checkout_query()
+async def pre_checkout_handler(pre_checkout_query: types.PreCheckoutQuery):
+    """Обработка предпроверки платежа"""
+    await pre_checkout_query.answer(ok=True)
+
+@router.message(F.successful_payment)
+async def successful_payment(message: types.Message):
+    """Обработка успешной оплаты"""
+    payment = message.successful_payment
+    
+    if payment.invoice_payload.startswith("support_stars"):
+        await message.answer(
+            "⭐ <b>Спасибо за звёзды!</b>\n\n"
+            "Ваша поддержка очень важна! 🎉\n"
+            "Бот станет ещё лучше благодаря вам! 💖",
+            parse_mode="HTML"
+        )
+        logger.info(f"⭐ Получены звёзды от {message.from_user.id}: {payment.total_amount} XTR")
+    
+    elif payment.invoice_payload.startswith("support_rub"):
+        amount_rubles = payment.total_amount / 100
+        await message.answer(
+            f"💳 <b>Спасибо за {amount_rubles:.0f}₽!</b>\n\n"
+            "Ваша поддержка очень важна! 🎉\n"
+            "Бот станет ещё лучше благодаря вам! 💖",
+            parse_mode="HTML"
+        )
+        logger.info(f"💳 Получены рубли от {message.from_user.id}: {payment.total_amount} RUB")
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
