@@ -7,7 +7,10 @@ from aiogram.fsm.context import FSMContext
 from aiogram.filters import CommandStart, Command
 import database as db
 from states import CreateRoomState, JoinRoomState, EditProfileState, ManageRoomState
-from keyboards import get_main_keyboard, get_skip_inline_kb, get_room_menu_kb, get_back_kb, get_rooms_list_kb
+from keyboards import (
+    get_main_keyboard, get_skip_inline_kb, get_room_menu_kb, get_back_kb, 
+    get_rooms_list_kb, get_exclusion_yes_no_kb, get_skip_exclusion_kb
+)
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -87,6 +90,32 @@ async def create_room_name_proc(message: types.Message, state: FSMContext):
     logger.info(f"🏠 Пользователь ввёл название комнаты: {message.text}")
     await state.update_data(room_name=message.text)
     await message.answer(
+        "🎁 <b>Нужны ли исключения?</b>\n\n"
+        "Если да, каждый участник сможет указать одного человека (супруга/супругу), "
+        "которому он НЕ должен дарить подарок.\n\n"
+        "Выберите:",
+        reply_markup=get_exclusion_yes_no_kb(),
+        parse_mode="HTML"
+    )
+    await state.set_state(CreateRoomState.waiting_for_exclusions_choice)
+
+@router.callback_query(F.data == "exclusions_yes", CreateRoomState.waiting_for_exclusions_choice)
+async def create_room_exclusions_yes(callback: types.CallbackQuery, state: FSMContext):
+    await callback.answer()
+    await state.update_data(has_exclusions=True)
+    await callback.message.answer(
+        "✅ Режим с исключениями включён!\n\n"
+        "Напишите <b>список желаний</b>\n(или нажмите <b><i>Пропустить</i></b>):",
+        reply_markup=get_skip_inline_kb(),
+        parse_mode="HTML"
+    )
+    await state.set_state(CreateRoomState.waiting_for_wishlist)
+
+@router.callback_query(F.data == "exclusions_no", CreateRoomState.waiting_for_exclusions_choice)
+async def create_room_exclusions_no(callback: types.CallbackQuery, state: FSMContext):
+    await callback.answer()
+    await state.update_data(has_exclusions=False)
+    await callback.message.answer(
         "Напишите <b>список желаний</b>\n(или нажмите <b><i>Пропустить</i></b>):",
         reply_markup=get_skip_inline_kb(),
         parse_mode="HTML"
@@ -99,22 +128,24 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         wishlist = message.text
         data = await state.get_data()
         room_id = generate_room_id()
+        has_exclusions = data.get('has_exclusions', False)
         
-        await db.create_room(room_id, message.from_user.id, data['room_name'])
+        await db.create_room(room_id, message.from_user.id, data['room_name'], has_exclusions)
         await db.add_participant(room_id, message.from_user.id, data['name'], wishlist, data['username'])
         await set_current_room(state, room_id)
 
         bot_username = os.getenv('BOT_USERNAME')
         invite_link = f"https://t.me/{bot_username}?start={room_id}"
         
-        text = (f"✅ Комната <b>{data['room_name']}</b> создана!\n"
+        exclusions_text = "✅ (с исключениями)" if has_exclusions else ""
+        text = (f"✅ Комната <b>{data['room_name']}</b> создана! {exclusions_text}\n"
                 f"🔑 ID комнаты: <code>{room_id}</code>\n"
                 f"🔗 Ссылка для приглашения:\n{invite_link}\n\n"
                 f"Отправьте ссылку друзьям!")
         
         await message.answer(text, parse_mode="HTML", reply_markup=get_room_menu_kb(is_owner=True, is_started=False))
         await state.set_state(None)
-        logger.info(f"✅ Комната {room_id} успешно создана")
+        logger.info(f"✅ Комната {room_id} успешно создана (исключения: {has_exclusions})")
     except Exception as e:
         logger.error(f"❌ Ошибка при создании комнаты (текст): {e}", exc_info=True)
         await message.answer(f"❌ Ошибка: {e}")
@@ -127,22 +158,24 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
         wishlist = "Не указано"
         data = await state.get_data()
         room_id = generate_room_id()
+        has_exclusions = data.get('has_exclusions', False)
         
-        await db.create_room(room_id, callback.from_user.id, data['room_name'])
+        await db.create_room(room_id, callback.from_user.id, data['room_name'], has_exclusions)
         await db.add_participant(room_id, callback.from_user.id, data['name'], wishlist, data['username'])
         await set_current_room(state, room_id)
 
         bot_username = os.getenv('BOT_USERNAME')
         invite_link = f"https://t.me/{bot_username}?start={room_id}"
         
-        text = (f"✅ Комната '<b>{data['room_name']}</b>' создана!\n"
+        exclusions_text = "✅ (с исключениями)" if has_exclusions else ""
+        text = (f"✅ Комната '<b>{data['room_name']}</b>' создана! {exclusions_text}\n"
                 f"🔑 ID комнаты: <code>{room_id}</code>\n"
                 f"🔗 Ссылка для приглашения:\n{invite_link}\n\n"
                 f"Отправьте ссылку друзьям!")
         
         await callback.message.answer(text, parse_mode="HTML", reply_markup=get_room_menu_kb(is_owner=True, is_started=False))
         await state.set_state(None)
-        logger.info(f"✅ Комната {room_id} успешно создана (пропуск wishlist)")
+        logger.info(f"✅ Комната {room_id} успешно создана (пропуск wishlist, исключения: {has_exclusions})")
     except Exception as e:
         logger.error(f"❌ Ошибка при создании комнаты (пропуск): {e}", exc_info=True)
         await callback.message.answer(f"❌ Ошибка: {e}")
@@ -197,6 +230,51 @@ async def join_room_name(message: types.Message, state: FSMContext):
     logger.info(f"📝 Пользователь ввёл имя при входе: {message.text}")
     username = message.from_user.username or "без_username"
     await state.update_data(name=message.text, username=username)
+    
+    room_id = await state.get_data()
+    room_id = room_id.get('current_room_id')
+    room = await db.get_room(room_id)
+    
+    if room['has_exclusions']:
+        # Комната с исключениями
+        await message.answer(
+            "🚫 <b>Исключения</b>\n\n"
+            "Укажите <b>@username</b> человека, которому вы НЕ должны дарить подарок.\n"
+            "Например: @lena\n\n"
+            "Или нажмите <b>Пропустить</b>, если исключений нет:",
+            reply_markup=get_skip_exclusion_kb(),
+            parse_mode="HTML"
+        )
+        await state.set_state(JoinRoomState.waiting_for_exclusion)
+    else:
+        # Обычная комната без исключений
+        await message.answer(
+            "Напишите <b>список желаний</b>\n(или нажмите <b><i>Пропустить</i></b>):",
+            reply_markup=get_skip_inline_kb(),
+            parse_mode="HTML"
+        )
+        await state.set_state(JoinRoomState.waiting_for_wishlist)
+
+@router.callback_query(F.data == "skip_exclusion", JoinRoomState.waiting_for_exclusion)
+async def join_room_skip_exclusion(callback: types.CallbackQuery, state: FSMContext):
+    await callback.answer()
+    await callback.message.answer(
+        "Напишите <b>список желаний</b>\n(или нажмите <b><i>Пропустить</i></b>):",
+        reply_markup=get_skip_inline_kb(),
+        parse_mode="HTML"
+    )
+    await state.set_state(JoinRoomState.waiting_for_wishlist)
+
+@router.message(JoinRoomState.waiting_for_exclusion)
+async def join_room_exclusion(message: types.Message, state: FSMContext):
+    excluded_username = message.text.strip()
+    if not excluded_username.startswith('@'):
+        excluded_username = '@' + excluded_username
+    
+    # Удаляем @ для сохранения
+    excluded_username = excluded_username.replace('@', '')
+    
+    await state.update_data(exclusion=excluded_username.lower())
     await message.answer(
         "Напишите <b>список желаний</b>\n(или нажмите <b><i>Пропустить</i></b>):",
         reply_markup=get_skip_inline_kb(),
@@ -220,6 +298,11 @@ async def join_room_wishlist_message(message: types.Message, state: FSMContext):
             return
 
         await db.add_participant(room_id, message.from_user.id, data['name'], wishlist, data['username'])
+        
+        # Если есть исключение - сохраняем его
+        if 'exclusion' in data:
+            await db.add_exclusion(room_id, message.from_user.id, data['exclusion'])
+            logger.info(f"✅ Добавлено исключение для {message.from_user.id}: @{data['exclusion']}")
         
         room = await db.get_room(room_id)
         is_owner = (room['owner_id'] == message.from_user.id)
@@ -256,6 +339,11 @@ async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMConte
             return
 
         await db.add_participant(room_id, callback.from_user.id, data['name'], wishlist, data['username'])
+        
+        # Если есть исключение - сохраняем его
+        if 'exclusion' in data:
+            await db.add_exclusion(room_id, callback.from_user.id, data['exclusion'])
+            logger.info(f"✅ Добавлено исключение для {callback.from_user.id}: @{data['exclusion']}")
         
         room = await db.get_room(room_id)
         is_owner = (room['owner_id'] == callback.from_user.id)
@@ -400,14 +488,57 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
         await callback.answer("Нужно минимум 2 участника для начала игры!", show_alert=True)
         return
 
+    # Получаем всех участников и их исключения
     user_ids = [p['user_id'] for p in participants]
+    user_usernames = {p['user_id']: p['username'].lower() for p in participants}
+    
+    # Получаем исключения для всех участников
+    exclusions = {}
+    for user_id in user_ids:
+        excluded = await db.get_exclusion(room_id, user_id)
+        if excluded:
+            # Находим user_id исключённого человека
+            excluded_user_id = await db.get_user_id_by_username(room_id, excluded)
+            if excluded_user_id:
+                exclusions[user_id] = excluded_user_id
+                logger.info(f"🚫 Исключение: {user_id} не должен дарить {excluded_user_id}")
+
+    # Алгоритм жребия с учётом исключений
     shuffled_ids = user_ids.copy()
+    max_attempts = 1000
+    attempt = 0
     
-    while True:
+    while attempt < max_attempts:
         random.shuffle(shuffled_ids)
-        if all(user_ids[i] != shuffled_ids[i] for i in range(len(user_ids))):
+        valid = True
+        
+        for i, user_id in enumerate(user_ids):
+            target_id = shuffled_ids[i]
+            
+            # Проверяем: не дарит ли человек сам себе
+            if user_id == target_id:
+                valid = False
+                break
+            
+            # Проверяем: не нарушает ли исключение
+            if user_id in exclusions and exclusions[user_id] == target_id:
+                valid = False
+                break
+        
+        if valid:
             break
+        
+        attempt += 1
     
+    if attempt >= max_attempts:
+        await callback.message.answer(
+            "❌ <b>Ошибка!</b> Невозможно распределить подарки с текущими исключениями.\n\n"
+            "Попробуйте убрать некоторые исключения или добавьте больше участников.",
+            parse_mode="HTML"
+        )
+        logger.error(f"❌ Не удалось распределить подарки для комнаты {room_id} за {max_attempts} попыток")
+        return
+
     targets = {user_ids[i]: shuffled_ids[i] for i in range(len(user_ids))}
     await db.assign_targets(room_id, targets)
     await db.set_game_started(room_id)
