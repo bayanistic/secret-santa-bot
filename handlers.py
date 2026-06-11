@@ -13,27 +13,30 @@ logger = logging.getLogger(__name__)
 router = Router()
 
 def generate_room_id():
-    return ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+    """Генерирует 6-значный ID комнаты только из цифр"""
+    return ''.join(random.choices(string.digits, k=6))
 
 async def set_current_room(state: FSMContext, room_id: str):
     data = await state.get_data()
     data['current_room_id'] = room_id
     await state.set_data(data)
-    logger.info(f"Room ID {room_id} сохранён в состоянии")
+    logger.info(f"✅ Room ID {room_id} сохранён в состоянии")
 
 @router.message(CommandStart())
 async def cmd_start(message: types.Message, state: FSMContext):
-    logger.info(f"Получена команда /start от {message.from_user.id}")
+    logger.info(f"📩 Получена команда /start от {message.from_user.id}")
     await state.clear()
     args = message.text.split()
     
-    if len(args) > 1 and args[1].startswith("room_"):
-        room_id = args[1].replace("room_", "")
+    # Обработка перехода по ссылке (теперь просто ID без "room_")
+    if len(args) > 1 and args[1].isdigit():
+        room_id = args[1]
         room = await db.get_room(room_id)
         if room:
+            logger.info(f"🔗 Пользователь перешёл по ссылке в комнату {room_id}")
             await set_current_room(state, room_id)
             await message.answer(
-                f"Вы перешли по ссылке в комнату: <b>{room['room_name']}</b>\nВведите ваше имя или псевдоним:",
+                f"Вы перешли по ссылке в комнату: <b>{room['room_name']}</b>\n\nВведите ваше имя или псевдоним:",
                 reply_markup=get_back_kb(),
                 parse_mode="HTML"
             )
@@ -42,24 +45,23 @@ async def cmd_start(message: types.Message, state: FSMContext):
     
     await message.answer("Привет! Я бот 'Тайный Санта' 🎅\nВыберите действие:", reply_markup=get_main_keyboard())
 
-# ВАЖНО: эмодзи 🛠️ должно быть в строке!
 @router.message(F.text == "🛠️ Создать комнату")
 async def create_room_start(message: types.Message, state: FSMContext):
-    logger.info(f"Пользователь {message.from_user.id} нажал 'Создать комнату'")
+    logger.info(f"🛠️ Пользователь {message.from_user.id} нажал 'Создать комнату'")
     await state.clear()
     await message.answer("Введите ваше имя или псевдоним:", reply_markup=get_back_kb())
     await state.set_state(CreateRoomState.waiting_for_name)
 
 @router.message(CreateRoomState.waiting_for_name)
 async def create_room_name(message: types.Message, state: FSMContext):
-    logger.info(f"Пользователь ввёл имя: {message.text}")
+    logger.info(f"📝 Пользователь ввёл имя: {message.text}")
     await state.update_data(name=message.text)
     await message.answer("Введите название комнаты:")
     await state.set_state(CreateRoomState.waiting_for_room_name)
 
 @router.message(CreateRoomState.waiting_for_room_name)
 async def create_room_name_proc(message: types.Message, state: FSMContext):
-    logger.info(f"Пользователь ввёл название комнаты: {message.text}")
+    logger.info(f"🏠 Пользователь ввёл название комнаты: {message.text}")
     await state.update_data(room_name=message.text)
     await message.answer("Напишите список желаний (или нажмите 'Пропустить'):", reply_markup=get_skip_inline_kb())
     await state.set_state(CreateRoomState.waiting_for_wishlist)
@@ -76,17 +78,18 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         await set_current_room(state, room_id)
 
         bot_username = os.getenv('BOT_USERNAME')
-        invite_link = f"https://t.me/{bot_username}?start=room_{room_id}"
+        invite_link = f"https://t.me/{bot_username}?start={room_id}"
         
         text = (f"✅ Комната '<b>{data['room_name']}</b>' создана!\n"
-                f" ID комнаты: <code>{room_id}</code>\n"
+                f"🔑 ID комнаты: <code>{room_id}</code>\n"
                 f"🔗 Ссылка для приглашения:\n{invite_link}\n\n"
                 f"Отправьте ссылку друзьям!")
         
         await message.answer(text, parse_mode="HTML", reply_markup=get_room_menu_kb(is_owner=True, is_started=False))
         await state.set_state(None)
+        logger.info(f"✅ Комната {room_id} успешно создана")
     except Exception as e:
-        logger.error(f"Ошибка при создании комнаты (текст): {e}", exc_info=True)
+        logger.error(f"❌ Ошибка при создании комнаты (текст): {e}", exc_info=True)
         await message.answer(f"❌ Ошибка: {e}")
 
 @router.callback_query(F.data == "skip_wishlist", CreateRoomState.waiting_for_wishlist)
@@ -103,7 +106,7 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
         await set_current_room(state, room_id)
 
         bot_username = os.getenv('BOT_USERNAME')
-        invite_link = f"https://t.me/{bot_username}?start=room_{room_id}"
+        invite_link = f"https://t.me/{bot_username}?start={room_id}"
         
         text = (f"✅ Комната '<b>{data['room_name']}</b>' создана!\n"
                 f"🔑 ID комнаты: <code>{room_id}</code>\n"
@@ -112,27 +115,34 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
         
         await callback.message.answer(text, parse_mode="HTML", reply_markup=get_room_menu_kb(is_owner=True, is_started=False))
         await state.set_state(None)
+        logger.info(f"✅ Комната {room_id} успешно создана (пропуск wishlist)")
     except Exception as e:
-        logger.error(f"Ошибка при создании комнаты (пропуск): {e}", exc_info=True)
+        logger.error(f"❌ Ошибка при создании комнаты (пропуск): {e}", exc_info=True)
         await callback.message.answer(f"❌ Ошибка: {e}")
 
-@router.message(F.text == " Войти в комнату")
+@router.message(F.text == "🚪 Войти в комнату")
 async def join_room_start(message: types.Message, state: FSMContext):
-    logger.info(f"Пользователь {message.from_user.id} нажал 'Войти в комнату'")
+    logger.info(f"🚪 Пользователь {message.from_user.id} нажал 'Войти в комнату'")
     await state.clear()
-    await message.answer("Введите ID комнаты (6 символов):", reply_markup=get_back_kb())
+    await message.answer("Введите ID комнаты (6 цифр):", reply_markup=get_back_kb())
     await state.set_state(JoinRoomState.waiting_for_room_id)
 
 @router.message(JoinRoomState.waiting_for_room_id)
 async def join_room_id(message: types.Message, state: FSMContext):
-    room_id = message.text.strip().upper()
+    room_id = message.text.strip()
+    
+    # Проверяем что ID состоит только из цифр
+    if not room_id.isdigit():
+        await message.answer("❌ ID комнаты должен содержать только цифры. Попробуйте снова.")
+        return
+    
     room = await db.get_room(room_id)
     if not room:
         await message.answer("❌ Комната не найдена. Проверьте ID и попробуйте снова.")
         return
     
     if room['is_started']:
-        await message.answer(" Игра в этой комнате уже началась, присоединиться нельзя.")
+        await message.answer("❌ Игра в этой комнате уже началась, присоединиться нельзя.")
         return
 
     await set_current_room(state, room_id)
@@ -157,7 +167,7 @@ async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMConte
 @router.message(JoinRoomState.waiting_for_name)
 async def join_room_name(message: types.Message, state: FSMContext):
     try:
-        logger.info(f"Пользователь ввёл имя при входе: {message.text}")
+        logger.info(f"📝 Пользователь ввёл имя при входе: {message.text}")
         data = await state.get_data()
         room_id = data.get('current_room_id')
         
@@ -179,8 +189,9 @@ async def join_room_name(message: types.Message, state: FSMContext):
             parse_mode="HTML"
         )
         await state.set_state(None)
+        logger.info(f"✅ Пользователь {message.from_user.id} присоединился к комнате {room_id}")
     except Exception as e:
-        logger.error(f"Ошибка в join_room_name: {e}", exc_info=True)
+        logger.error(f"❌ Ошибка в join_room_name: {e}", exc_info=True)
         await message.answer(f"❌ Произошла ошибка при входе: {e}")
 
 @router.callback_query(F.data == "view_participants")
@@ -263,7 +274,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
     await db.assign_targets(room_id, targets)
     await db.set_game_started(room_id)
 
-    await callback.message.answer(" Жребий брошен! Игра началась!\nКаждый участник получил имя того, кому он дарит подарок.")
+    await callback.message.answer("🎉 Жребий брошен! Игра началась!\nКаждый участник получил имя того, кому он дарит подарок.")
     
     for user_id, target_id in targets.items():
         try:
@@ -281,7 +292,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
-    logger.info("Пользователь нажал 'Назад в меню'")
+    logger.info("🔙 Пользователь нажал 'Назад в меню'")
     await state.clear()
     await callback.message.answer("Привет! Я бот 'Тайный Санта' 🎅\nВыберите действие:", 
                                   reply_markup=get_main_keyboard())
