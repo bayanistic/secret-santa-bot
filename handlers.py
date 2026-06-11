@@ -456,7 +456,7 @@ async def view_my_target(callback: types.CallbackQuery, state: FSMContext):
     if target_wishlist and target_wishlist.lower() != "не указано":
         wishlist_text = target_wishlist
     else:
-        wishlist_text = "Отсутствует... Придётся дарить то, что придумаешь. Успехов! 🎁"
+        wishlist_text = "Отсутствует...\n\nПридётся дарить то, что придумаешь.\nУспехов! 🎁"
     
     text = (f"🎁 <b>Вы дарите подарок для:</b>\n"
             f"👤 @{target_username} ({target_name})\n\n"
