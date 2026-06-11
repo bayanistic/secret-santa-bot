@@ -1,6 +1,7 @@
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
 def get_main_keyboard():
+    """Главная клавиатура с двумя кнопками"""
     kb = ReplyKeyboardMarkup(keyboard=[
         [KeyboardButton(text="🛠️ Создать комнату")],
         [KeyboardButton(text="🚪 Войти в комнату")]
@@ -8,23 +9,33 @@ def get_main_keyboard():
     return kb
 
 def get_skip_inline_kb():
+    """Кнопка 'Пропустить' для списка желаний"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="⏭️ Пропустить", callback_data="skip_wishlist")]
     ])
     return kb
 
 def get_room_menu_kb(is_owner: bool, is_started: bool):
+    """Меню комнаты после входа/создания"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="👥 Участники", callback_data="view_participants")],
-        [InlineKeyboardButton(text="✏️ Изменить имя", callback_data="edit_name"),
-         InlineKeyboardButton(text="🎁 Изменить желания", callback_data="edit_wishlist")],
+        [
+            InlineKeyboardButton(text="✏️ Изменить имя", callback_data="edit_name"),
+            InlineKeyboardButton(text="🎁 Изменить желания", callback_data="edit_wishlist")
+        ],
         [InlineKeyboardButton(text="🚪 Покинуть комнату", callback_data="leave_room")]
     ])
+    
+    # Только владелец может начать игру
     if is_owner and not is_started:
-        kb.inline_keyboard.append([InlineKeyboardButton(text="🎮 Начать игру (Жребий)", callback_data="start_game")])
+        kb.inline_keyboard.append([
+            InlineKeyboardButton(text="🎮 Начать игру (Жребий)", callback_data="start_game")
+        ])
+    
     return kb
 
 def get_back_kb():
+    """Кнопка 'Назад в меню'"""
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔙 Назад в меню", callback_data="back_to_menu")]
     ])
