@@ -12,7 +12,7 @@ def get_main_keyboard():
 def get_skip_inline_kb():
     """Кнопка 'Пропустить' для списка желаний"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="️ Пропустить", callback_data="skip_wishlist")]
+        [InlineKeyboardButton(text="⏭️ Пропустить", callback_data="skip_wishlist")]
     ])
     return kb
 
@@ -34,7 +34,7 @@ def get_skip_exclusion_kb():
     return kb
 
 def get_room_menu_kb(is_owner: bool, is_started: bool):
-    """Меню комнаты после входа/создания"""
+    """Меню комнаты - все кнопки в одну строку"""
     kb = InlineKeyboardMarkup(inline_keyboard=[])
     
     # Если игра началась - показываем кнопку "Кому я дарю"
@@ -43,12 +43,15 @@ def get_room_menu_kb(is_owner: bool, is_started: bool):
             InlineKeyboardButton(text="👀 Кому я дарю подарок?", callback_data="view_my_target")
         ])
     
+    # Каждая кнопка в отдельной строке
     kb.inline_keyboard.append([
-        InlineKeyboardButton(text="👥 Участники", callback_data="view_participants")
+        InlineKeyboardButton(text=" Участники", callback_data="view_participants")
     ])
     kb.inline_keyboard.append([
-        InlineKeyboardButton(text="✏️ Изменить имя", callback_data="edit_name"),
-        InlineKeyboardButton(text="🎁 Изменить желания", callback_data="edit_wishlist")
+        InlineKeyboardButton(text="✏️ Изменить имя", callback_data="edit_name")
+    ])
+    kb.inline_keyboard.append([
+        InlineKeyboardButton(text=" Изменить желания", callback_data="edit_wishlist")
     ])
     kb.inline_keyboard.append([
         InlineKeyboardButton(text="🚪 Покинуть комнату", callback_data="leave_room")
@@ -65,7 +68,7 @@ def get_room_menu_kb(is_owner: bool, is_started: bool):
 def get_back_kb():
     """Кнопка 'Назад в меню'"""
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔙 Назад в меню", callback_data="back_to_menu")]
+        [InlineKeyboardButton(text=" Назад в меню", callback_data="back_to_menu")]
     ])
 
 def get_rooms_list_kb(rooms):
