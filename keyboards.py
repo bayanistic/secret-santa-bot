@@ -1,11 +1,12 @@
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
 def get_main_keyboard():
-    """Главная клавиатура с тремя кнопками"""
+    """Главная клавиатура с четырьмя кнопками"""
     kb = ReplyKeyboardMarkup(keyboard=[
         [KeyboardButton(text="🛠️ Создать комнату")],
         [KeyboardButton(text="🚪 Войти в комнату")],
-        [KeyboardButton(text="⚙️ Управление комнатой")]
+        [KeyboardButton(text="⚙️ Управление комнатой")],
+        [KeyboardButton(text="💰 Поддержать автора")]
     ], resize_keyboard=True)
     return kb
 
@@ -33,17 +34,24 @@ def get_skip_exclusion_kb():
     ])
     return kb
 
+def get_support_kb():
+    """Клавиатура выбора способа поддержки"""
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⭐ Звёздами Telegram", callback_data="support_stars")],
+        [InlineKeyboardButton(text="💳 Банковской картой", callback_data="support_card")],
+        [InlineKeyboardButton(text="🔙 Назад в меню", callback_data="back_to_menu")]
+    ])
+    return kb
+
 def get_room_menu_kb(is_owner: bool, is_started: bool):
     """Меню комнаты - все кнопки в одну строку (вертикально)"""
     kb = InlineKeyboardMarkup(inline_keyboard=[])
     
-    # Если игра началась - показываем кнопку "Кому я дарю"
     if is_started:
         kb.inline_keyboard.append([
             InlineKeyboardButton(text="👀 Кому я дарю подарок?", callback_data="view_my_target")
         ])
     
-    # Каждая кнопка в отдельной строке
     kb.inline_keyboard.append([
         InlineKeyboardButton(text="👥 Участники", callback_data="view_participants")
     ])
@@ -57,7 +65,6 @@ def get_room_menu_kb(is_owner: bool, is_started: bool):
         InlineKeyboardButton(text="🚪 Покинуть комнату", callback_data="leave_room")
     ])
     
-    # Только владелец может начать игру или удалить комнату
     if is_owner and not is_started:
         kb.inline_keyboard.append([
             InlineKeyboardButton(text="🎮 Начать игру (Жребий)", callback_data="start_game")
