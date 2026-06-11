@@ -9,7 +9,7 @@ def get_main_keyboard():
         [KeyboardButton(text="💰 Поддержать автора")]
     ], resize_keyboard=True)
     return kb
-
+    
 def get_skip_inline_kb():
     """Кнопка 'Пропустить' для списка желаний"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
