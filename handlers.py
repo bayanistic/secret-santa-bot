@@ -47,7 +47,7 @@ async def cmd_start(message: types.Message, state: FSMContext):
             logger.info(f" Пользователь перешёл по ссылке в комнату {room_id}")
             await set_current_room(state, room_id)
             await message.answer(
-                f"Вы перешли по ссылке в комнату: <b>{room['room_name']}</b>\n\nВведите ваше имя или псевдоним:",
+                f"Вы перешли по ссылке в комнату:<br><b>{room['room_name']}</b>\n\nВведите ваше имя или псевдоним:",
                 reply_markup=get_back_kb(),
                 parse_mode="HTML"
             )
@@ -165,7 +165,7 @@ async def join_room_name(message: types.Message, state: FSMContext):
     logger.info(f"📝 Пользователь ввёл имя при входе: {message.text}")
     username = message.from_user.username or "без_username"
     await state.update_data(name=message.text, username=username)
-    await message.answer("Напишите список желаний (или нажмите 'Пропустить'):", reply_markup=get_skip_inline_kb())
+    await message.answer("Напишите список желаний<br>(или нажмите 'Пропустить'):", reply_markup=get_skip_inline_kb())
     await state.set_state(JoinRoomState.waiting_for_wishlist)
 
 @router.message(JoinRoomState.waiting_for_wishlist)
@@ -195,7 +195,7 @@ async def join_room_wishlist_message(message: types.Message, state: FSMContext):
         await notify_participants(message.bot, room_id, data['username'], data['name'], exclude_user_id=message.from_user.id)
         
         await state.set_state(None)
-        logger.info(f"✅ Пользователь {message.from_user.id} присоединился к комнате {room_id}")
+        logger.info(f"✅ Пользователь {message.from_user.id}<br>присоединился к комнате {room_id}")
     except Exception as e:
         logger.error(f"❌ Ошибка в join_room_wishlist_message: {e}", exc_info=True)
         await message.answer(f"❌ Произошла ошибка: {e}")
@@ -351,7 +351,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
             target_username = await db.get_user_username(room_id, target_id)
             target_wishlist = await db.get_user_wishlist(room_id, target_id)
             
-            message_text = (f"🎁 <b>Готовь подарок для:</b> @{target_username} (<i>{target_name}</i>)\n\n"
+            message_text = (f"🎁 <b>Готовь подарок для:</b><br>@{target_username} (<i>{target_name}</i>)\n\n"
                            f" <b>Список желаний:</b>\n{target_wishlist}\n\n"
                            f"Сделайте его счастливым! 🎅")
             
