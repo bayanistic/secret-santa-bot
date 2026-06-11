@@ -7,7 +7,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.filters import CommandStart, Command
 from aiogram.types import LabeledPrice
 import database as db
-from states import CreateRoomState, JoinRoomState, EditProfileState, ManageRoomState
+from states import CreateRoomState, JoinRoomState, EditProfileState, ManageRoomState, SupportState
 from keyboards import (
     get_main_keyboard, get_skip_inline_kb, get_room_menu_kb, get_back_kb, 
     get_rooms_list_kb, get_exclusion_yes_no_kb, get_skip_exclusion_kb,
@@ -49,7 +49,7 @@ async def cmd_start(message: types.Message, state: FSMContext):
         room_id = args[1]
         room = await db.get_room(room_id)
         if room:
-            logger.info(f"🔗 Пользователь перешёл по ссылке в комнату {room_id}")
+            logger.info(f" Пользователь перешёл по ссылке в комнату {room_id}")
             
             participants = await db.get_participants(room_id)
             is_participant = any(p['user_id'] == message.from_user.id for p in participants)
@@ -60,7 +60,7 @@ async def cmd_start(message: types.Message, state: FSMContext):
                 
                 await message.answer(
                     f"🎉 <b>Вы уже участник этой комнаты!</b>\n\n"
-                    f"🏠 <b>{room['room_name']}</b>",
+                    f" <b>{room['room_name']}</b>",
                     reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=room['is_started']),
                     parse_mode="HTML"
                 )
@@ -163,8 +163,8 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         
         exclusions_text = "✅ (с исключениями)" if has_exclusions else ""
         text = (f"✅ Комната создана!\n"
-                f"🏠 <b>{data['room_name']}</b> {exclusions_text}\n\n"
-                f"🔑 ID комнаты: <code>{room_id}</code>\n\n"
+                f" <b>{data['room_name']}</b> {exclusions_text}\n\n"
+                f" ID комнаты: <code>{room_id}</code>\n\n"
                 f"🔗 Ссылка для приглашения:\n"
                 f"{invite_link}\n\n"
                 f"Отправьте ссылку друзьям!")
@@ -387,7 +387,7 @@ async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMConte
         logger.info(f"✅ Пользователь {callback.from_user.id} присоединился к комнате {room_id} (пропуск wishlist)")
     except Exception as e:
         logger.error(f"❌ Ошибка в join_room_wishlist_skip: {e}", exc_info=True)
-        await callback.message.answer(f"❌ Ошибка: {e}")
+        await callback.message.answer(f" Ошибка: {e}")
 
 @router.message(F.text == "⚙️ Управление комнатой")
 async def manage_room_start(message: types.Message, state: FSMContext):
@@ -477,7 +477,7 @@ async def view_my_target(callback: types.CallbackQuery, state: FSMContext):
         wishlist_text = "Отсутствует...\n\nПридётся дарить то, что придумаешь.\nУспехов! 🎁"
     
     text = (f"🎁 <b>Вы дарите подарок для:</b>\n"
-            f"👤 @{target_username} ({target_name})\n\n"
+            f" @{target_username} ({target_name})\n\n"
             f"📝 <b>Список желаний:</b>\n"
             f"{wishlist_text}\n\n"
             f"Сделайте его счастливым! 🎅")
@@ -618,7 +618,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
                 wishlist_text = "Отсутствует...\n\nПридётся дарить то, что придумаешь.\nУспехов! 🎁"
             
             message_text = (f"🎁 <b>Готовь подарок для:</b>\n"
-                           f"👤 @{target_username} ({target_name})\n\n"
+                           f" @{target_username} ({target_name})\n\n"
                            f"📝 <b>Список желаний:</b>\n"
                            f"{wishlist_text}\n\n"
                            f"Сделайте его счастливым! 🎅")
@@ -695,7 +695,7 @@ async def delete_room_yes(callback: types.CallbackQuery, state: FSMContext):
     except Exception as e:
         logger.error(f"❌ Ошибка при удалении комнаты: {e}")
         await callback.message.answer(
-            f"❌ Ошибка при удалении комнаты: {e}",
+            f" Ошибка при удалении комнаты: {e}",
             parse_mode="HTML"
         )
     
@@ -743,60 +743,129 @@ async def support_start(message: types.Message, state: FSMContext):
         "⭐ <b>100</b> — хороший обед 🍔\n"
         "⭐ <b>200</b> — большая поддержка 💪\n"
         "⭐ <b>500</b> — супер-герой! 🦸\n\n"
+        "Или введите своё количество звёзд!\n\n"
         "🔒 <i>Все данные остаются конфиденциальными.</i>",
         reply_markup=get_support_kb(),
         parse_mode="HTML"
     )
 
-async def send_stars_invoice(callback: types.CallbackQuery, star_amount: int):
+async def send_stars_invoice(callback_or_message, star_amount: int, user_id: int):
     """Отправить инвойс на звёзды Telegram"""
     prices = [LabeledPrice(label=f"Поддержка бота ({star_amount}⭐)", amount=star_amount)]
     
+    title = f"Поддержка {star_amount} звёзд"
+    description = (
+        f"Спасибо за поддержку!\n\n"
+        f"Звёзды помогут развивать бота и добавлять новые функции.\n"
+        f"После оплаты звёзды автоматически поступят автору."
+    )
+    
     try:
-        await callback.bot.send_invoice(
-            chat_id=callback.from_user.id,
-            title=f"⭐ Поддержка {star_amount} звёзд",
-            description=(
-                "Спасибо за поддержку! 💖\n\n"
-                "Звёзды помогут развивать бота и добавлять новые функции.\n"
-                "После оплаты звёзды автоматически поступят автору."
-            ),
-            payload=f"support_stars_{star_amount}_{callback.from_user.id}",
-            provider_token="",  # Для звёзд токен не нужен!
-            currency="XTR",  # Валюта звёзд Telegram
-            prices=prices,
-        )
+        if isinstance(callback_or_message, types.CallbackQuery):
+            await callback_or_message.bot.send_invoice(
+                chat_id=user_id,
+                title=title,
+                description=description,
+                payload=f"support_stars_{star_amount}_{user_id}",
+                provider_token="",
+                currency="XTR",
+                prices=prices,
+            )
+        else:
+            await callback_or_message.bot.send_invoice(
+                chat_id=user_id,
+                title=title,
+                description=description,
+                payload=f"support_stars_{star_amount}_{user_id}",
+                provider_token="",
+                currency="XTR",
+                prices=prices,
+            )
     except Exception as e:
         logger.error(f"❌ Ошибка при создании инвойса: {e}")
-        await callback.message.answer(
-            "❌ Не удалось создать платёж. Попробуйте позже.",
-            reply_markup=get_back_kb(),
-            parse_mode="HTML"
-        )
+        if isinstance(callback_or_message, types.CallbackQuery):
+            await callback_or_message.message.answer(
+                " Не удалось создать платёж. Попробуйте позже.",
+                reply_markup=get_back_kb(),
+                parse_mode="HTML"
+            )
+        else:
+            await callback_or_message.answer(
+                " Не удалось создать платёж. Попробуйте позже.",
+                reply_markup=get_back_kb(),
+                parse_mode="HTML"
+            )
 
 @router.callback_query(F.data == "support_stars_50")
 async def support_stars_50(callback: types.CallbackQuery):
     """Поддержка 50 звёздами"""
-    await send_stars_invoice(callback, 50)
+    await send_stars_invoice(callback, 50, callback.from_user.id)
     await callback.answer()
 
 @router.callback_query(F.data == "support_stars_100")
 async def support_stars_100(callback: types.CallbackQuery):
     """Поддержка 100 звёздами"""
-    await send_stars_invoice(callback, 100)
+    await send_stars_invoice(callback, 100, callback.from_user.id)
     await callback.answer()
 
 @router.callback_query(F.data == "support_stars_200")
 async def support_stars_200(callback: types.CallbackQuery):
     """Поддержка 200 звёздами"""
-    await send_stars_invoice(callback, 200)
+    await send_stars_invoice(callback, 200, callback.from_user.id)
     await callback.answer()
 
 @router.callback_query(F.data == "support_stars_500")
 async def support_stars_500(callback: types.CallbackQuery):
     """Поддержка 500 звёздами"""
-    await send_stars_invoice(callback, 500)
+    await send_stars_invoice(callback, 500, callback.from_user.id)
     await callback.answer()
+
+@router.callback_query(F.data == "support_stars_custom")
+async def support_stars_custom(callback: types.CallbackQuery, state: FSMContext):
+    """Запрос ввода произвольного количества звёзд"""
+    await callback.message.answer(
+        "✏️ <b>Введите количество звёзд:</b>\n\n"
+        "Минимум: <b>1 звезда</b>\n"
+        "Максимум: <b>10000 звёзд</b>\n\n"
+        "Напишите число:",
+        reply_markup=get_back_kb(),
+        parse_mode="HTML"
+    )
+    await state.set_state(SupportState.waiting_for_stars_amount)
+    await callback.answer()
+
+@router.message(SupportState.waiting_for_stars_amount)
+async def process_stars_amount(message: types.Message, state: FSMContext):
+    """Обработка введённого количества звёзд"""
+    try:
+        amount = int(message.text.strip())
+        
+        if amount < 1:
+            await message.answer(
+                "❌ Минимальное количество — <b>1 звезда</b>.\n\n"
+                "Введите число от 1 до 10000:",
+                parse_mode="HTML"
+            )
+            return
+        
+        if amount > 10000:
+            await message.answer(
+                "❌ Максимальное количество — <b>10000 звёзд</b>.\n\n"
+                "Введите число от 1 до 10000:",
+                parse_mode="HTML"
+            )
+            return
+        
+        await send_stars_invoice(message, amount, message.from_user.id)
+        await state.set_state(None)
+        logger.info(f"⭐ Пользователь {message.from_user.id} выбрал поддержку {amount} звёзд")
+        
+    except ValueError:
+        await message.answer(
+            "❌ Пожалуйста, введите <b>число</b> (например: 150)\n\n"
+            "Введите количество звёзд от 1 до 10000:",
+            parse_mode="HTML"
+        )
 
 @router.pre_checkout_query()
 async def pre_checkout_handler(pre_checkout_query: types.PreCheckoutQuery):
@@ -811,7 +880,7 @@ async def successful_payment(message: types.Message):
     if payment.invoice_payload.startswith("support_stars"):
         await message.answer(
             f"⭐ <b>Спасибо за {payment.total_amount} звёзд!</b>\n\n"
-            "Ваша поддержка очень важна! 🎉\n"
+            "Ваша поддержка очень важна!\n"
             "Бот станет ещё лучше благодаря вам! 💖",
             parse_mode="HTML"
         )
@@ -819,7 +888,7 @@ async def successful_payment(message: types.Message):
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
-    logger.info("🔙 Пользователь нажал 'Назад в меню'")
+    logger.info(" Пользователь нажал 'Назад в меню'")
     await state.clear()
     await callback.message.answer(
         "Привет! Я бот <b>Тайный Санта</b> 🎅\n"
