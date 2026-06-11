@@ -9,7 +9,7 @@ def get_main_keyboard():
         [KeyboardButton(text="💰 Поддержать автора")]
     ], resize_keyboard=True)
     return kb
-    
+
 def get_skip_inline_kb():
     """Кнопка 'Пропустить' для списка желаний"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
@@ -35,17 +35,14 @@ def get_skip_exclusion_kb():
     return kb
 
 def get_support_kb():
-    """Клавиатура выбора способа поддержки"""
+    """Клавиатура выбора количества звёзд для поддержки"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="⭐ Указать количество звёзд", callback_data="support_custom_stars")],
+        [InlineKeyboardButton(text="⭐ 50 звёзд", callback_data="support_stars_50")],
+        [InlineKeyboardButton(text="⭐ 100 звёзд", callback_data="support_stars_100")],
+        [InlineKeyboardButton(text="⭐ 200 звёзд", callback_data="support_stars_200")],
+        [InlineKeyboardButton(text="⭐ 500 звёзд", callback_data="support_stars_500")],
+        [InlineKeyboardButton(text="✏️ Ввести своё количество", callback_data="support_stars_custom")],
         [InlineKeyboardButton(text="🔙 Назад в меню", callback_data="back_to_menu")]
-    ])
-    return kb
-
-def get_cancel_support_kb():
-    """Кнопка отмены ввода количества звёзд"""
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_support")]
     ])
     return kb
 
@@ -55,7 +52,7 @@ def get_room_menu_kb(is_owner: bool, is_started: bool):
     
     if is_started:
         kb.inline_keyboard.append([
-            InlineKeyboardButton(text=" Кому я дарю подарок?", callback_data="view_my_target")
+            InlineKeyboardButton(text="👀 Кому я дарю подарок?", callback_data="view_my_target")
         ])
     
     kb.inline_keyboard.append([
@@ -93,7 +90,7 @@ def get_rooms_list_kb(rooms):
     for room in rooms:
         kb.inline_keyboard.append([
             InlineKeyboardButton(
-                text=f"🏠 {room['room_name']}",
+                text=f" {room['room_name']}",
                 callback_data=f"select_room_{room['room_id']}"
             )
         ])
