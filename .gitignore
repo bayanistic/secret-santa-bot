@@ -42,7 +42,6 @@ env/
 *.db
 *.sqlite
 *.sqlite3
-santa_bot.db
 
 # Logs
 *.log
