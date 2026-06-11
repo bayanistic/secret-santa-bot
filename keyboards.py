@@ -16,13 +16,30 @@ def get_skip_inline_kb():
     ])
     return kb
 
+def get_exclusion_yes_no_kb():
+    """Кнопки Да/Нет для вопроса об исключениях"""
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="✅ Да, нужны", callback_data="exclusions_yes"),
+            InlineKeyboardButton(text="❌ Нет", callback_data="exclusions_no")
+        ]
+    ])
+    return kb
+
+def get_skip_exclusion_kb():
+    """Кнопка 'Пропустить' для исключения"""
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⏭️ Пропустить (без исключений)", callback_data="skip_exclusion")]
+    ])
+    return kb
+
 def get_room_menu_kb(is_owner: bool, is_started: bool):
     """Меню комнаты после входа/создания"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="👥 Участники", callback_data="view_participants")],
         [
             InlineKeyboardButton(text="✏️ Изменить имя", callback_data="edit_name"),
-            InlineKeyboardButton(text=" Изменить желания", callback_data="edit_wishlist")
+            InlineKeyboardButton(text="🎁 Изменить желания", callback_data="edit_wishlist")
         ],
         [InlineKeyboardButton(text="🚪 Покинуть комнату", callback_data="leave_room")]
     ])
