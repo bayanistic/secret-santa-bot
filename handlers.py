@@ -214,7 +214,7 @@ async def join_room_id(message: types.Message, state: FSMContext):
     room = await db.get_room(room_id)
     if not room:
         await message.answer(
-            " Комната не найдена. Проверьте <b>ID</b> и попробуйте снова.",
+            "❌ Комната не найдена. Проверьте <b>ID</b> и попробуйте снова.",
             parse_mode="HTML"
         )
         return
@@ -327,7 +327,7 @@ async def join_room_wishlist_message(message: types.Message, state: FSMContext):
         await state.set_state(None)
         logger.info(f"✅ Пользователь {message.from_user.id} присоединился к комнате {room_id}")
     except Exception as e:
-        logger.error(f" Ошибка в join_room_wishlist_message: {e}", exc_info=True)
+        logger.error(f"❌ Ошибка в join_room_wishlist_message: {e}", exc_info=True)
         await message.answer(f"❌ Произошла ошибка: {e}")
 
 @router.callback_query(F.data == "skip_wishlist", JoinRoomState.waiting_for_wishlist)
@@ -370,7 +370,7 @@ async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMConte
         logger.error(f"❌ Ошибка в join_room_wishlist_skip: {e}", exc_info=True)
         await callback.message.answer(f"❌ Ошибка: {e}")
 
-@router.message(F.text == "️ Управление комнатой")
+@router.message(F.text == "⚙️ Управление комнатой")
 async def manage_room_start(message: types.Message, state: FSMContext):
     logger.info(f"⚙️ Пользователь {message.from_user.id} нажал 'Управление комнатой'")
     
@@ -603,7 +603,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
                            f"👤 @{target_username} ({target_name})\n\n"
                            f"📝 <b>Список желаний:</b>\n"
                            f"{wishlist_text}\n\n"
-                           f"Сделайте его счастливым! ")
+                           f"Сделайте его счастливым! 🎅")
             
             await callback.bot.send_message(user_id, message_text, parse_mode="HTML")
             logger.info(f"✅ Личное сообщение отправлено пользователю {user_id}")
@@ -622,10 +622,10 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
-    logger.info(" Пользователь нажал 'Назад в меню'")
+    logger.info("🔙 Пользователь нажал 'Назад в меню'")
     await state.clear()
     await callback.message.answer(
-        "Привет! Я бот <b>Тайный Санта</b> \n"
+        "Привет! Я бот <b>Тайный Санта</b> 🎅\n"
         "Выберите действие:",
         reply_markup=get_main_keyboard(),
         parse_mode="HTML"
