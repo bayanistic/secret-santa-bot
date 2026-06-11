@@ -4,6 +4,7 @@ class CreateRoomState(StatesGroup):
     """Состояния для создания комнаты"""
     waiting_for_name = State()
     waiting_for_room_name = State()
+    waiting_for_exclusions_choice = State()  # Выбор: нужны ли исключения
     waiting_for_wishlist = State()
 
 class JoinRoomState(StatesGroup):
@@ -11,6 +12,7 @@ class JoinRoomState(StatesGroup):
     waiting_for_room_id = State()
     waiting_for_name = State()
     waiting_for_wishlist = State()
+    waiting_for_exclusion = State()  # Ввод исключения
 
 class EditProfileState(StatesGroup):
     """Состояния для редактирования профиля"""
