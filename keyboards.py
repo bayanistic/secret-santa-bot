@@ -57,10 +57,13 @@ def get_room_menu_kb(is_owner: bool, is_started: bool):
         InlineKeyboardButton(text="🚪 Покинуть комнату", callback_data="leave_room")
     ])
     
-    # Только владелец может начать игру
+    # Только владелец может начать игру или удалить комнату
     if is_owner and not is_started:
         kb.inline_keyboard.append([
             InlineKeyboardButton(text="🎮 Начать игру (Жребий)", callback_data="start_game")
+        ])
+        kb.inline_keyboard.append([
+            InlineKeyboardButton(text="🗑️ Удалить комнату", callback_data="delete_room_confirm")
         ])
     
     return kb
@@ -83,5 +86,15 @@ def get_rooms_list_kb(rooms):
         ])
     kb.inline_keyboard.append([
         InlineKeyboardButton(text="🔙 Назад в меню", callback_data="back_to_menu")
+    ])
+    return kb
+
+def get_delete_confirm_kb():
+    """Клавиатура подтверждения удаления комнаты"""
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="✅ Да, удалить", callback_data="delete_room_yes"),
+            InlineKeyboardButton(text="❌ Отмена", callback_data="delete_room_no")
+        ]
     ])
     return kb
