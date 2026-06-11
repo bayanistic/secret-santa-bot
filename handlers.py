@@ -19,6 +19,7 @@ async def set_current_room(state: FSMContext, room_id: str):
     data = await state.get_data()
     data['current_room_id'] = room_id
     await state.set_data(data)
+    logger.info(f"Room ID {room_id} сохранён в состоянии")
 
 @router.message(CommandStart())
 async def cmd_start(message: types.Message, state: FSMContext):
@@ -42,6 +43,7 @@ async def create_room_start(message: types.Message, state: FSMContext):
     await state.clear()
     await message.answer("Введите ваше имя или псевдоним:", reply_markup=get_back_kb())
     await state.set_state(CreateRoomState.waiting_for_name)
+    logger.info(f"Установлено состояние: CreateRoomState.waiting_for_name")
 
 @router.message(CreateRoomState.waiting_for_name)
 async def create_room_name(message: types.Message, state: FSMContext):
@@ -49,6 +51,7 @@ async def create_room_name(message: types.Message, state: FSMContext):
     await state.update_data(name=message.text)
     await message.answer("Введите название комнаты:")
     await state.set_state(CreateRoomState.waiting_for_room_name)
+    logger.info(f"Установлено состояние: CreateRoomState.waiting_for_room_name")
 
 @router.message(CreateRoomState.waiting_for_room_name)
 async def create_room_name_proc(message: types.Message, state: FSMContext):
@@ -56,50 +59,93 @@ async def create_room_name_proc(message: types.Message, state: FSMContext):
     await state.update_data(room_name=message.text)
     await message.answer("Напишите список желаний (или нажмите 'Пропустить'):", reply_markup=get_skip_inline_kb())
     await state.set_state(CreateRoomState.waiting_for_wishlist)
+    logger.info(f"Установлено состояние: CreateRoomState.waiting_for_wishlist")
 
 @router.message(CreateRoomState.waiting_for_wishlist)
 async def create_room_wishlist_message(message: types.Message, state: FSMContext):
     """Обработка текстового сообщения со списком желаний"""
-    logger.info(f"Пользователь ввёл список желаний: {message.text}")
+    logger.info(f"📝 Получено текстовое сообщение wishlist: {message.text}")
+    logger.info(f" Текущее состояние: {await state.get_state()}")
+    
     wishlist = message.text
     data = await state.get_data()
+    logger.info(f"📝 Данные из состояния: {data}")
+    
     room_id = generate_room_id()
+    logger.info(f"📝 Сгенерирован room_id: {room_id}")
     
-    await db.create_room(room_id, message.from_user.id, data['room_name'])
-    await db.add_participant(room_id, message.from_user.id, data['name'], wishlist)
-    await set_current_room(state, room_id)
+    try:
+        await db.create_room(room_id, message.from_user.id, data['room_name'])
+        logger.info("✅ Комната создана в БД")
+        
+        await db.add_participant(room_id, message.from_user.id, data['name'], wishlist)
+        logger.info("✅ Участник добавлен в БД")
+        
+        await set_current_room(state, room_id)
 
-    invite_link = f"https://t.me/{os.getenv('BOT_USERNAME')}?start=room_{room_id}"
-    text = (f"✅ Комната '{data['room_name']}' создана!\n"
-            f"🔑 ID комнаты: `{room_id}`\n"
-            f"🔗 Ссылка для приглашения:\n{invite_link}\n\n"
-            f"Отправьте ссылку друзьям!")
-    
-    await message.answer(text, parse_mode="Markdown", reply_markup=get_room_menu_kb(is_owner=True, is_started=False))
-    await state.set_state(None)
+        bot_username = os.getenv('BOT_USERNAME')
+        logger.info(f"📝 BOT_USERNAME: {bot_username}")
+        
+        invite_link = f"https://t.me/{bot_username}?start=room_{room_id}"
+        text = (f"✅ Комната '{data['room_name']}' создана!\n"
+                f"🔑 ID комнаты: `{room_id}`\n"
+                f"🔗 Ссылка для приглашения:\n{invite_link}\n\n"
+                f"Отправьте ссылку друзьям!")
+        
+        await message.answer(text, parse_mode="Markdown", reply_markup=get_room_menu_kb(is_owner=True, is_started=False))
+        logger.info("✅ Отправлено сообщение с информацией о комнате")
+        
+        await state.set_state(None)
+        logger.info("✅ Состояние очищено")
+        
+    except Exception as e:
+        logger.error(f"❌ Ошибка при создании комнаты: {e}")
+        await message.answer(f"❌ Произошла ошибка: {e}")
 
 @router.callback_query(F.data == "skip_wishlist", CreateRoomState.waiting_for_wishlist)
 async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMContext):
     """Обработка кнопки 'Пропустить' для создания комнаты"""
-    logger.info("Пользователь нажал 'Пропустить' при создании комнаты")
-    await callback.answer()
+    logger.info(f" Получен callback: skip_wishlist")
+    logger.info(f"🔘 Текущее состояние: {await state.get_state()}")
     
-    wishlist = "Не указано"
-    data = await state.get_data()
-    room_id = generate_room_id()
-    
-    await db.create_room(room_id, callback.from_user.id, data['room_name'])
-    await db.add_participant(room_id, callback.from_user.id, data['name'], wishlist)
-    await set_current_room(state, room_id)
+    try:
+        await callback.answer()
+        logger.info("✅ callback.answer() выполнен")
+        
+        wishlist = "Не указано"
+        data = await state.get_data()
+        logger.info(f"📝 Данные из состояния: {data}")
+        
+        room_id = generate_room_id()
+        logger.info(f"📝 Сгенерирован room_id: {room_id}")
+        
+        await db.create_room(room_id, callback.from_user.id, data['room_name'])
+        logger.info("✅ Комната создана в БД")
+        
+        await db.add_participant(room_id, callback.from_user.id, data['name'], wishlist)
+        logger.info("✅ Участник добавлен в БД")
+        
+        await set_current_room(state, room_id)
 
-    invite_link = f"https://t.me/{os.getenv('BOT_USERNAME')}?start=room_{room_id}"
-    text = (f"✅ Комната '{data['room_name']}' создана!\n"
-            f"🔑 ID комнаты: `{room_id}`\n"
-            f"🔗 Ссылка для приглашения:\n{invite_link}\n\n"
-            f"Отправьте ссылку друзьям!")
-    
-    await callback.message.answer(text, parse_mode="Markdown", reply_markup=get_room_menu_kb(is_owner=True, is_started=False))
-    await state.set_state(None)
+        bot_username = os.getenv('BOT_USERNAME')
+        logger.info(f"📝 BOT_USERNAME: {bot_username}")
+        
+        invite_link = f"https://t.me/{bot_username}?start=room_{room_id}"
+        text = (f"✅ Комната '{data['room_name']}' создана!\n"
+                f"🔑 ID комнаты: `{room_id}`\n"
+                f"🔗 Ссылка для приглашения:\n{invite_link}\n\n"
+                f"Отправьте ссылку друзьям!")
+        
+        await callback.message.answer(text, parse_mode="Markdown", reply_markup=get_room_menu_kb(is_owner=True, is_started=False))
+        logger.info("✅ Отправлено сообщение с информацией о комнате")
+        
+        await state.set_state(None)
+        logger.info("✅ Состояние очищено")
+        
+    except Exception as e:
+        logger.error(f"❌ Ошибка в skip_wishlist: {e}")
+        import traceback
+        logger.error(traceback.format_exc())
 
 @router.message(F.text == "🚪 Войти в комнату")
 async def join_room_start(message: types.Message, state: FSMContext):
@@ -226,11 +272,9 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
         await callback.answer("Нужно минимум 2 участника для начала игры!", show_alert=True)
         return
 
-    # Алгоритм жребия (гарантирует, что никто не вытянет себя)
     user_ids = [p['user_id'] for p in participants]
     shuffled_ids = user_ids.copy()
     
-    # Перемешиваем до тех пор, пока никто не совпадает со своим исходным индексом
     while True:
         random.shuffle(shuffled_ids)
         if all(user_ids[i] != shuffled_ids[i] for i in range(len(user_ids))):
@@ -242,7 +286,6 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
 
     await callback.message.answer("🎉 Жребий брошен! Игра началась!\nКаждый участник получил имя того, кому он дарит подарок.")
     
-    # Уведомляем каждого участника
     for user_id, target_id in targets.items():
         try:
             target_name = await db.get_user_name(room_id, target_id)
@@ -253,7 +296,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
             )
         except Exception as e:
             logger.error(f"Ошибка при отправке сообщения пользователю {user_id}: {e}")
-            pass  # Если пользователь заблокировал бота
+            pass
 
     await callback.answer("Игра началась!")
 
