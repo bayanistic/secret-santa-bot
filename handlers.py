@@ -47,20 +47,20 @@ async def cmd_start(message: types.Message, state: FSMContext):
             logger.info(f" Пользователь перешёл по ссылке в комнату {room_id}")
             await set_current_room(state, room_id)
             await message.answer(
-                f"Вы перешли по ссылке в комнату: <b>{room['room_name']}</b>\n\nВведите ваше имя или псевдоним:",
+                f"Вы перешли по ссылке в комнату:\n <b>{room['room_name']}</b>\n\nВведите ваше имя или псевдоним:",
                 reply_markup=get_back_kb(),
                 parse_mode="HTML"
             )
             await state.set_state(JoinRoomState.waiting_for_name)
             return
     
-    await message.answer("Привет! Я бот 'Тайный Санта' 🎅\nВыберите действие:", reply_markup=get_main_keyboard())
+    await message.answer("Привет! Я бот <b>Тайный Санта</b> 🎅\nВыберите действие:", reply_markup=get_main_keyboard())
 
 @router.message(F.text == "🛠️ Создать комнату")
 async def create_room_start(message: types.Message, state: FSMContext):
     logger.info(f"️ Пользователь {message.from_user.id} нажал 'Создать комнату'")
     await state.clear()
-    await message.answer("Введите ваше имя или псевдоним:", reply_markup=get_back_kb())
+    await message.answer("Введите <b>ваше</b> имя или <b>псевдоним</b>:", reply_markup=get_back_kb())
     await state.set_state(CreateRoomState.waiting_for_name)
 
 @router.message(CreateRoomState.waiting_for_name)
@@ -68,14 +68,14 @@ async def create_room_name(message: types.Message, state: FSMContext):
     logger.info(f"📝 Пользователь ввёл имя: {message.text}")
     username = message.from_user.username or "без_username"
     await state.update_data(name=message.text, username=username)
-    await message.answer("Введите название комнаты:")
+    await message.answer("Введите <b>название комнаты</b>:")
     await state.set_state(CreateRoomState.waiting_for_room_name)
 
 @router.message(CreateRoomState.waiting_for_room_name)
 async def create_room_name_proc(message: types.Message, state: FSMContext):
     logger.info(f"🏠 Пользователь ввёл название комнаты: {message.text}")
     await state.update_data(room_name=message.text)
-    await message.answer("Напишите список желаний (или нажмите 'Пропустить'):", reply_markup=get_skip_inline_kb())
+    await message.answer("Напишите <b>список желаний</b>\n(или нажмите <b><i>Пропустить</b></i>):", reply_markup=get_skip_inline_kb())
     await state.set_state(CreateRoomState.waiting_for_wishlist)
 
 @router.message(CreateRoomState.waiting_for_wishlist)
@@ -92,7 +92,7 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         bot_username = os.getenv('BOT_USERNAME')
         invite_link = f"https://t.me/{bot_username}?start={room_id}"
         
-        text = (f"✅ Комната '<b>{data['room_name']}</b>' создана!\n"
+        text = (f"✅ Комната <b>{data['room_name']}</b> создана!\n"
                 f" ID комнаты: <code>{room_id}</code>\n"
                 f"🔗 Ссылка для приглашения:\n{invite_link}\n\n"
                 f"Отправьте ссылку друзьям!")
@@ -186,7 +186,7 @@ async def join_room_wishlist_message(message: types.Message, state: FSMContext):
         is_owner = (room['owner_id'] == message.from_user.id)
         
         await message.answer(
-            f"✅ Вы успешно присоединились к комнате '<b>{room['room_name']}</b>'!", 
+            f"✅ Вы успешно присоединились\n к комнате '<b>{room['room_name']}</b>'!", 
             reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=False),
             parse_mode="HTML"
         )
@@ -195,7 +195,7 @@ async def join_room_wishlist_message(message: types.Message, state: FSMContext):
         await notify_participants(message.bot, room_id, data['username'], data['name'], exclude_user_id=message.from_user.id)
         
         await state.set_state(None)
-        logger.info(f"✅ Пользователь {message.from_user.id} присоединился к комнате {room_id}")
+        logger.info(f"✅ Пользователь {message.from_user.id}\n присоединился к комнате {room_id}")
     except Exception as e:
         logger.error(f"❌ Ошибка в join_room_wishlist_message: {e}", exc_info=True)
         await message.answer(f"❌ Произошла ошибка: {e}")
