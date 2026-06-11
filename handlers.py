@@ -1,5 +1,6 @@
 import random
 import string
+import os
 from aiogram import Router, F, types
 from aiogram.fsm.context import FSMContext
 from aiogram.filters import CommandStart, Command
@@ -12,6 +13,11 @@ router = Router()
 def generate_room_id():
     return ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
 
+async def set_current_room(state: FSMContext, room_id: str):
+    data = await state.get_data()
+    data['current_room_id'] = room_id
+    await state.set_data(data)
+
 @router.message(CommandStart())
 async def cmd_start(message: types.Message, state: FSMContext):
     await state.clear()
@@ -20,8 +26,8 @@ async def cmd_start(message: types.Message, state: FSMContext):
         room_id = args[1].replace("room_", "")
         room = await db.get_room(room_id)
         if room:
+            await set_current_room(state, room_id)
             await message.answer(f"Вы перешли по ссылке в комнату: {room['room_name']}\nВведите ваше имя или псевдоним:", reply_markup=get_back_kb())
-            await state.update_data(room_id=room_id)
             await state.set_state(JoinRoomState.waiting_for_name)
             return
     
@@ -59,6 +65,7 @@ async def create_room_wishlist(callback_or_msg, state: FSMContext):
     room_id = generate_room_id()
     await db.create_room(room_id, callback_or_msg.from_user.id, data['room_name'])
     await db.add_participant(room_id, callback_or_msg.from_user.id, data['name'], wishlist)
+    await set_current_room(state, room_id)
 
     invite_link = f"https://t.me/{os.getenv('BOT_USERNAME')}?start=room_{room_id}"
     text = (f"✅ Комната '{data['room_name']}' создана!\n"
@@ -66,10 +73,9 @@ async def create_room_wishlist(callback_or_msg, state: FSMContext):
             f"🔗 Ссылка для приглашения:\n{invite_link}\n\n"
             f"Отправьте ссылку друзьям!")
     
-    # Используем message, если это был callback, берем message из него
     msg = callback_or_msg.message if isinstance(callback_or_msg, types.CallbackQuery) else callback_or_msg
     await msg.answer(text, parse_mode="Markdown", reply_markup=get_room_menu_kb(is_owner=True, is_started=False))
-    await state.clear()
+    await state.set_state(None)
 
 @router.message(F.text == "🚪 Войти в комнату")
 async def join_room_start(message: types.Message, state: FSMContext):
@@ -89,7 +95,7 @@ async def join_room_id(message: types.Message, state: FSMContext):
         await message.answer("❌ Игра в этой комнате уже началась, присоединиться нельзя.")
         return
 
-    await state.update_data(room_id=room_id)
+    await set_current_room(state, room_id)
     await message.answer("Напишите список желаний (или нажмите 'Пропустить'):", reply_markup=get_skip_inline_kb())
     await state.set_state(JoinRoomState.waiting_for_wishlist)
 
@@ -110,20 +116,112 @@ async def join_room_wishlist(callback_or_msg, state: FSMContext):
 @router.message(JoinRoomState.waiting_for_name)
 async def join_room_name(message: types.Message, state: FSMContext):
     data = await state.get_data()
-    await db.add_participant(data['room_id'], message.from_user.id, message.text, data['wishlist'])
+    room_id = data['current_room_id']
+    await db.add_participant(room_id, message.from_user.id, message.text, data['wishlist'])
     
-    room = await db.get_room(data['room_id'])
+    room = await db.get_room(room_id)
+    is_owner = (room['owner_id'] == message.from_user.id)
     await message.answer(f"✅ Вы успешно присоединились к комнате '{room['room_name']}'!", 
-                         reply_markup=get_room_menu_kb(is_owner=False, is_started=False))
-    await state.clear()
+                         reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=False))
+    await state.set_state(None)
 
 @router.callback_query(F.data == "view_participants")
-async def view_participants(callback: types.CallbackQuery):
-    # Получаем room_id из текущего состояния или можно хранить его в state, 
-    # но проще запросить все комнаты пользователя. Для простоты сохраним room_id в data при входе.
-    # *Упрощение*: добавим room_id в FSM data при каждом действии, или будем искать активную комнату пользователя.
-    # Давайте лучше будем хранить current_room_id в state пользователя.
-    state = callback.bot.state_storage  # Это сложно, лучше попросим пользователя выбирать комнату, 
-    # НО для простоты: при входе/создании мы не сохраняем room_id глобально. 
-    # Исправление: давайте добавим room_id в состояние при входе в меню комнаты.
-    pass # Перепишем логику ниже для надежности
+async def view_participants(callback: types.CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    room_id = data.get('current_room_id')
+    if not room_id:
+        await callback.answer("Сначала войдите или создайте комнату.", show_alert=True)
+        return
+    
+    participants = await db.get_participants(room_id)
+    text = "👥 **Участники комнаты:**\n\n"
+    for p in participants:
+        text += f"🎅 {p['name']}\n🎁 Желания: {p['wishlist']}\n\n"
+    
+    await callback.message.answer(text, parse_mode="Markdown", reply_markup=get_back_kb())
+    await callback.answer()
+
+@router.callback_query(F.data == "edit_name")
+async def edit_name_start(callback: types.CallbackQuery, state: FSMContext):
+    await callback.message.answer("Введите новое имя:", reply_markup=get_back_kb())
+    await state.set_state(EditProfileState.waiting_for_new_name)
+    await callback.answer()
+
+@router.message(EditProfileState.waiting_for_new_name)
+async def edit_name_proc(message: types.Message, state: FSMContext):
+    data = await state.get_data()
+    room_id = data.get('current_room_id')
+    await db.update_participant(room_id, message.from_user.id, name=message.text)
+    await message.answer("✅ Имя обновлено!", reply_markup=get_back_kb())
+    await state.set_state(None)
+
+@router.callback_query(F.data == "edit_wishlist")
+async def edit_wishlist_start(callback: types.CallbackQuery, state: FSMContext):
+    await callback.message.answer("Введите новый список желаний:", reply_markup=get_back_kb())
+    await state.set_state(EditProfileState.waiting_for_new_wishlist)
+    await callback.answer()
+
+@router.message(EditProfileState.waiting_for_new_wishlist)
+async def edit_wishlist_proc(message: types.Message, state: FSMContext):
+    data = await state.get_data()
+    room_id = data.get('current_room_id')
+    await db.update_participant(room_id, message.from_user.id, wishlist=message.text)
+    await message.answer("✅ Список желаний обновлен!", reply_markup=get_back_kb())
+    await state.set_state(None)
+
+@router.callback_query(F.data == "leave_room")
+async def leave_room(callback: types.CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    room_id = data.get('current_room_id')
+    await db.remove_participant(room_id, callback.from_user.id)
+    await callback.message.answer("✅ Вы покинули комнату.", reply_markup=get_main_keyboard())
+    await state.clear()
+    await callback.answer()
+
+@router.callback_query(F.data == "start_game")
+async def start_game(callback: types.CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    room_id = data.get('current_room_id')
+    room = await db.get_room(room_id)
+    
+    if room['owner_id'] != callback.from_user.id:
+        await callback.answer("Только владелец может начать игру!", show_alert=True)
+        return
+
+    participants = await db.get_participants(room_id)
+    if len(participants) < 2:
+        await callback.answer("Нужно минимум 2 участника для начала игры!", show_alert=True)
+        return
+
+    # Алгоритм жребия (гарантирует, что никто не вытянет себя)
+    user_ids = [p['user_id'] for p in participants]
+    shuffled_ids = user_ids.copy()
+    
+    # Перемешиваем до тех пор, пока никто не совпадает со своим исходным индексом
+    while True:
+        random.shuffle(shuffled_ids)
+        if all(user_ids[i] != shuffled_ids[i] for i in range(len(user_ids))):
+            break
+    
+    targets = {user_ids[i]: shuffled_ids[i] for i in range(len(user_ids))}
+    await db.assign_targets(room_id, targets)
+    await db.set_game_started(room_id)
+
+    await callback.message.answer("🎉 Жребий брошен! Игра началась!\nКаждый участник получил имя того, кому он дарит подарок.")
+    
+    # Уведомляем каждого участника
+    for user_id, target_id in targets.items():
+        try:
+            target_name = await db.get_user_name(room_id, target_id)
+            # Находим объект участника для отправки
+            # В реальном боте лучше использовать bot.send_message, но у нас нет экземпляра bot здесь напрямую.
+            # Передадим через callback.bot
+            await callback.bot.send_message(
+                user_id, 
+                f"🎁 Ваш подопечный: **{target_name}**\nСделайте его счастливым! 🎅",
+                parse_mode="Markdown"
+            )
+        except Exception:
+            pass # Если пользователь заблокировал бота
+
+    await callback.answer("Игра началась!")
