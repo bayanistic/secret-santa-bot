@@ -52,7 +52,7 @@ async def init_db():
             column_names = [col[1] for col in columns]
             
             if 'has_exclusions' not in column_names:
-                logger.info(" Добавляем столбец has_exclusions в таблицу rooms...")
+                logger.info("🔧 Добавляем столбец has_exclusions в таблицу rooms...")
                 await db.execute('ALTER TABLE rooms ADD COLUMN has_exclusions INTEGER DEFAULT 0')
                 await db.commit()
                 logger.info("✅ Столбец has_exclusions добавлен")
