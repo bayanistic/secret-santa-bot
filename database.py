@@ -143,3 +143,24 @@ async def get_user_username(room_id, user_id):
         )
         res = await cursor.fetchone()
         return res[0] if res else "без_username"
+
+async def get_user_wishlist(room_id, user_id):
+    """Получить список желаний участника"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            'SELECT wishlist FROM participants WHERE room_id = ? AND user_id = ?',
+            (room_id, user_id)
+        )
+        res = await cursor.fetchone()
+        return res[0] if res else "Не указано"
+
+async def get_user_rooms(user_id):
+    """Получить все комнаты, в которых участвует пользователь"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute('''
+            SELECT DISTINCT r.* FROM rooms r
+            INNER JOIN participants p ON r.room_id = p.room_id
+            WHERE p.user_id = ?
+        ''', (user_id,))
+        return await cursor.fetchall()
