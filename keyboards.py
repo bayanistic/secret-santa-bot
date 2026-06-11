@@ -12,7 +12,7 @@ def get_main_keyboard():
 def get_skip_inline_kb():
     """Кнопка 'Пропустить' для списка желаний"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="⏭️ Пропустить", callback_data="skip_wishlist")]
+        [InlineKeyboardButton(text="️ Пропустить", callback_data="skip_wishlist")]
     ])
     return kb
 
@@ -35,13 +35,23 @@ def get_skip_exclusion_kb():
 
 def get_room_menu_kb(is_owner: bool, is_started: bool):
     """Меню комнаты после входа/создания"""
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="👥 Участники", callback_data="view_participants")],
-        [
-            InlineKeyboardButton(text="✏️ Изменить имя", callback_data="edit_name"),
-            InlineKeyboardButton(text="🎁 Изменить желания", callback_data="edit_wishlist")
-        ],
-        [InlineKeyboardButton(text="🚪 Покинуть комнату", callback_data="leave_room")]
+    kb = InlineKeyboardMarkup(inline_keyboard=[])
+    
+    # Если игра началась - показываем кнопку "Кому я дарю"
+    if is_started:
+        kb.inline_keyboard.append([
+            InlineKeyboardButton(text="👀 Кому я дарю подарок?", callback_data="view_my_target")
+        ])
+    
+    kb.inline_keyboard.append([
+        InlineKeyboardButton(text="👥 Участники", callback_data="view_participants")
+    ])
+    kb.inline_keyboard.append([
+        InlineKeyboardButton(text="✏️ Изменить имя", callback_data="edit_name"),
+        InlineKeyboardButton(text="🎁 Изменить желания", callback_data="edit_wishlist")
+    ])
+    kb.inline_keyboard.append([
+        InlineKeyboardButton(text="🚪 Покинуть комнату", callback_data="leave_room")
     ])
     
     # Только владелец может начать игру
@@ -69,6 +79,6 @@ def get_rooms_list_kb(rooms):
             )
         ])
     kb.inline_keyboard.append([
-        InlineKeyboardButton(text="🔙 Назад в меню", callback_data="back_to_menu")
+        InlineKeyboardButton(text=" Назад в меню", callback_data="back_to_menu")
     ])
     return kb
