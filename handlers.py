@@ -634,7 +634,7 @@ async def view_participants(callback: types.CallbackQuery, state: FSMContext):
         return
     
     participants = await db.get_participants(room_id)
-text = "👥 <b>Участники комнаты:</b>\n\n"    
+        text = "👥 <b>Участники комнаты:</b>\n\n"    
     for i, p in enumerate(participants, start=1):
         username = p['username'] if p['username'] else "без_username"
         text += f"{i}. @{username} ({p['name']})\n"
@@ -932,7 +932,7 @@ async def send_stars_invoice(callback_or_message, star_amount: int, user_id: int
     prices = [LabeledPrice(label=f"Поддержка бота ({star_amount} звёзд)", amount=star_amount)]
     
     title = f"Благодарность автору — {star_amount} звёзд"
-description = (
+    description = (
     f"Остался последний шаг! Подтвердите платёж звёздами! 💖"
 )
     
