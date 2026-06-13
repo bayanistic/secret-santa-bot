@@ -634,8 +634,7 @@ async def view_participants(callback: types.CallbackQuery, state: FSMContext):
         return
     
     participants = await db.get_participants(room_id)
-    text = " <b>Участники комнаты:</b>\n\n"
-    
+text = "👥 <b>Участники комнаты:</b>\n\n"    
     for i, p in enumerate(participants, start=1):
         username = p['username'] if p['username'] else "без_username"
         text += f"{i}. @{username} ({p['name']})\n"
@@ -816,7 +815,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
                 wishlist_text = "Отсутствует...\n\nПридётся дарить то, что придумаешь.\nУспехов! 🎁"
             
             message_text = (f"🎁 <b>Готовь подарок для:</b>\n"
-                           f" @{target_username} ({target_name})\n\n"
+                           f"👤 @{target_username} ({target_name})\n\n"
                            f"📝 <b>Список желаний:</b>\n"
                            f"{wishlist_text}\n\n"
                            f"Сделайте его счастливым! 🎅")
@@ -918,7 +917,7 @@ async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
         f"❌ Удаление отменено.\n\n"
         f"🏠 Вы выбрали комнату:\n"
         f"<b>{room['room_name']}</b>\n\n"
-        f" Ссылка на комнату:\n"
+        f"🔗 <b>Ссылка на комнату:</b>\n"
         f"{room_link}",
         reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=room['is_started']),
         parse_mode="HTML"
@@ -933,9 +932,9 @@ async def send_stars_invoice(callback_or_message, star_amount: int, user_id: int
     prices = [LabeledPrice(label=f"Поддержка бота ({star_amount} звёзд)", amount=star_amount)]
     
     title = f"Благодарность автору — {star_amount} звёзд"
-    description = (
-        f"Остался последний шаг! подтвердите платёж звёздами! 💖\n\n"
-    )
+description = (
+    f"Остался последний шаг! Подтвердите платёж звёздами! 💖"
+)
     
     try:
         if isinstance(callback_or_message, types.CallbackQuery):
