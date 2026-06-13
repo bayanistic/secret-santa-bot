@@ -146,8 +146,7 @@ async def cmd_donate(message: types.Message, state: FSMContext):
         "⭐ <b>100</b> — хороший обед 🍔\n"
         "⭐ <b>200</b> — большая поддержка 💪\n"
         "⭐ <b>500</b> — супер-герой! 🦸\n\n"
-        "Или введите своё количество звёзд!\n\n"
-        "🔒 <i>Все данные остаются конфиденциальными.</i>",
+        "Или введите своё количество звёзд!\n\n",
         reply_markup=get_support_kb(),
         parse_mode="HTML"
     )
@@ -260,8 +259,7 @@ async def support_start(message: types.Message, state: FSMContext):
         "⭐ <b>100</b> — хороший обед 🍔\n"
         "⭐ <b>200</b> — большая поддержка 💪\n"
         "⭐ <b>500</b> — супер-герой! \n\n"
-        "Или введите своё количество звёзд!\n\n"
-        "🔒 <i>Все данные остаются конфиденциальными.</i>",
+        "Или введите своё количество звёзд!\n\n",
         reply_markup=get_support_kb(),
         parse_mode="HTML"
     )
