@@ -886,9 +886,10 @@ async def successful_payment(message: types.Message):
         )
         logger.info(f"⭐ Получены звёзды от {message.from_user.id}: {payment.total_amount} XTR")
 
-@router.message(F.text == " Помощь")
+@router.message(F.text == "❓ Помощь")
 async def help_command(message: types.Message, state: FSMContext):
     """Показать инструкцию по работе с ботом"""
+    logger.info(f"❓ Пользователь {message.from_user.id} нажал 'Помощь'")
     await state.clear()
     
     help_text = (
@@ -902,14 +903,14 @@ async def help_command(message: types.Message, state: FSMContext):
         "5. Напиши список желаний (или пропусти)\n"
         "6. Отправь ссылку друзьям!\n\n"
         
-        " <b>ВОЙТИ В КОМНАТУ</b>\n"
+        "🚪 <b>ВОЙТИ В КОМНАТУ</b>\n"
         "1. Нажми 'Войти в комнату'\n"
         "2. Введи ID комнаты (6 цифр) или перейди по ссылке\n"
         "3. Введи своё имя\n"
         "4. Укажи исключение (если нужно)\n"
         "5. Напиши список желаний\n\n"
         
-        "️ <b>УПРАВЛЕНИЕ КОМНАТОЙ</b>\n"
+        "⚙️ <b>УПРАВЛЕНИЕ КОМНАТОЙ</b>\n"
         "• Посмотреть участников\n"
         "• Изменить имя или желания\n"
         "• Посмотреть ссылку на комнату\n"
