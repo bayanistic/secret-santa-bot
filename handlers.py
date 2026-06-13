@@ -43,7 +43,7 @@ async def notify_participants(bot, room_id, new_username, new_name, exclude_user
 
 @router.message(CommandStart())
 async def cmd_start(message: types.Message, state: FSMContext):
-    logger.info(f"📩 Получена команда /start от {message.from_user.id}")
+    logger.info(f" Получена команда /start от {message.from_user.id}")
     await state.clear()
     args = message.text.split()
     
@@ -102,7 +102,7 @@ async def cmd_create(message: types.Message, state: FSMContext):
 @router.message(Command("join"))
 async def cmd_join(message: types.Message, state: FSMContext):
     """Команда /join - войти в комнату"""
-    logger.info(f"🚪 Пользователь {message.from_user.id} вызвал /join")
+    logger.info(f" Пользователь {message.from_user.id} вызвал /join")
     await state.clear()
     await message.answer(
         "Введите <b>ID комнаты</b> (6 цифр):",
@@ -135,11 +135,12 @@ async def cmd_manage(message: types.Message, state: FSMContext):
 @router.message(Command("donate"))
 async def cmd_donate(message: types.Message, state: FSMContext):
     """Команда /donate - поддержка автора"""
-    logger.info(f"💰 Пользователь {message.from_user.id} вызвал /donate")
+    logger.info(f"💖 Пользователь {message.from_user.id} вызвал /donate")
     await state.clear()
     await message.answer(
         "💖 <b>Поддержать автора</b>\n\n"
-        "Если вам понравился бот, вы можете поддержать его разработку звёздами Telegram!\n\n"
+        "Автор вложил силы и время в создание этого бота для вас. "
+        "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
         "Выберите количество звёзд:\n"
         "⭐ <b>50</b> — чашка кофе ☕\n"
         "⭐ <b>100</b> — хороший обед 🍔\n"
@@ -192,9 +193,9 @@ async def cmd_help(message: types.Message, state: FSMContext):
         "Если включён режим исключений, каждый может указать @username человека, чтобы он не попался при жеребьёвке\n\n"
         
         "💰 <b>Поддержка автора</b>\n"
-        "Можно отправить звёзды Telegram для поддержки разработки бота\n\n"
+        "Можно отправить звёзды Telegram в знак благодарности за старания автора\n\n"
         
-        "🎄 <b>Приятных праздников!</b> 🎅"
+        "🎄 <b>Приятных праздников!</b> "
     )
     
     await message.answer(
@@ -218,7 +219,7 @@ async def create_room_start(message: types.Message, state: FSMContext):
 
 @router.message(F.text == "🚪 Войти в комнату")
 async def join_room_start(message: types.Message, state: FSMContext):
-    logger.info(f"🚪 Пользователь {message.from_user.id} нажал 'Войти в комнату'")
+    logger.info(f" Пользователь {message.from_user.id} нажал 'Войти в комнату'")
     await state.clear()
     await message.answer(
         "Введите <b>ID комнаты</b> (6 цифр):",
@@ -252,12 +253,13 @@ async def support_start(message: types.Message, state: FSMContext):
     await state.clear()
     await message.answer(
         "💖 <b>Поддержать автора</b>\n\n"
-        "Если вам понравился бот, вы можете поддержать его разработку звёздами Telegram!\n\n"
+        "Автор вложил силы и время в создание этого бота для вас. "
+        "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
         "Выберите количество звёзд:\n"
         "⭐ <b>50</b> — чашка кофе ☕\n"
         "⭐ <b>100</b> — хороший обед 🍔\n"
         "⭐ <b>200</b> — большая поддержка 💪\n"
-        "⭐ <b>500</b> — супер-герой! 🦸\n\n"
+        "⭐ <b>500</b> — супер-герой! \n\n"
         "Или введите своё количество звёзд!\n\n"
         "🔒 <i>Все данные остаются конфиденциальными.</i>",
         reply_markup=get_support_kb(),
@@ -305,7 +307,7 @@ async def help_button(message: types.Message, state: FSMContext):
         "Если включён режим исключений, каждый может указать @username человека, чтобы он не попался при жеребьёвке\n\n"
         
         "💰 <b>Поддержка автора</b>\n"
-        "Можно отправить звёзды Telegram для поддержки разработки бота\n\n"
+        "Можно отправить звёзды Telegram в знак благодарности за старания автора\n\n"
         
         "🎄 <b>Приятных праздников!</b> 🎅"
     )
@@ -387,7 +389,7 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         text = (f"✅ <b>Комната создана!</b>\n"
                 f"🏠 <b>{data['room_name']}</b> {exclusions_text}\n\n"
                 f"🔑 <b>ID комнаты:</b> <code>{room_id}</code>\n\n"
-                f"🔗 <b>Ссылка для приглашения:</b>\n"
+                f" <b>Ссылка для приглашения:</b>\n"
                 f"{invite_link}\n\n"
                 f"Отправьте ссылку друзьям!")
         
@@ -419,7 +421,7 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
         text = (f"✅ <b>Комната создана!</b>\n"
                 f"🏠 <b>{data['room_name']}</b> {exclusions_text}\n\n"
                 f"🔑 <b>ID комнаты:</b> <code>{room_id}</code>\n\n"
-                f"🔗 <b>Ссылка для приглашения:</b>\n"
+                f" <b>Ссылка для приглашения:</b>\n"
                 f"{invite_link}\n\n"
                 f"Отправьте ссылку друзьям!")
         
@@ -600,7 +602,7 @@ async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMConte
         logger.info(f"✅ Пользователь {callback.from_user.id} присоединился к комнате {room_id} (пропуск wishlist)")
     except Exception as e:
         logger.error(f"❌ Ошибка в join_room_wishlist_skip: {e}", exc_info=True)
-        await callback.message.answer(f"❌ Ошибка: {e}")
+        await callback.message.answer(f" Ошибка: {e}")
 
 # ========== УПРАВЛЕНИЕ КОМНАТОЙ ==========
 
@@ -634,7 +636,7 @@ async def view_participants(callback: types.CallbackQuery, state: FSMContext):
         return
     
     participants = await db.get_participants(room_id)
-    text = "👥 <b>Участники комнаты:</b>\n\n"
+    text = " <b>Участники комнаты:</b>\n\n"
     
     for i, p in enumerate(participants, start=1):
         username = p['username'] if p['username'] else "без_username"
@@ -816,7 +818,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
                 wishlist_text = "Отсутствует...\n\nПридётся дарить то, что придумаешь.\nУспехов! 🎁"
             
             message_text = (f"🎁 <b>Готовь подарок для:</b>\n"
-                           f"👤 @{target_username} ({target_name})\n\n"
+                           f" @{target_username} ({target_name})\n\n"
                            f"📝 <b>Список желаний:</b>\n"
                            f"{wishlist_text}\n\n"
                            f"Сделайте его счастливым! 🎅")
@@ -918,7 +920,7 @@ async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
         f"❌ Удаление отменено.\n\n"
         f"🏠 Вы выбрали комнату:\n"
         f"<b>{room['room_name']}</b>\n\n"
-        f"🔗 Ссылка на комнату:\n"
+        f" Ссылка на комнату:\n"
         f"{room_link}",
         reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=room['is_started']),
         parse_mode="HTML"
@@ -932,11 +934,10 @@ async def send_stars_invoice(callback_or_message, star_amount: int, user_id: int
     """Отправить инвойс на звёзды Telegram"""
     prices = [LabeledPrice(label=f"Поддержка бота ({star_amount} звёзд)", amount=star_amount)]
     
-    title = f"Поддержка {star_amount} звёзд"
+    title = f"Благодарность автору — {star_amount} звёзд"
     description = (
-        f"Спасибо за поддержку!\n\n"
-        f"Звёзды помогут развивать бота и добавлять новые функции.\n"
-        f"После оплаты звёзды автоматически поступят автору."
+        f"Спасибо от всего сердца! 💖\n\n"
+        f"Вашу поддержку автор высоко ценит."
     )
     
     try:
@@ -1051,8 +1052,8 @@ async def successful_payment(message: types.Message):
     if payment.invoice_payload.startswith("support_stars"):
         await message.answer(
             f"⭐ <b>Спасибо за {payment.total_amount} звёзд!</b>\n\n"
-            "Ваша поддержка очень важна!\n"
-            "Бот станет ещё лучше благодаря вам! 💖",
+            "Автор рад получить от вас презент! 💖\n"
+            "Спасибо, что цените его труд! ",
             parse_mode="HTML"
         )
         logger.info(f"⭐ Получены звёзды от {message.from_user.id}: {payment.total_amount} XTR")
