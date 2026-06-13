@@ -85,7 +85,7 @@ async def cmd_start(message: types.Message, state: FSMContext):
         parse_mode="HTML"
     )
 
-@router.message(F.text == "Создать комнату")
+@router.message(F.text == "🛠️ Создать комнату")
 async def create_room_start(message: types.Message, state: FSMContext):
     logger.info(f"Пользователь {message.from_user.id} нажал 'Создать комнату'")
     await state.clear()
@@ -208,7 +208,7 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
         logger.error(f"Ошибка при создании комнаты (пропуск): {e}", exc_info=True)
         await callback.message.answer(f"Ошибка: {e}")
 
-@router.message(F.text == "Войти в комнату")
+@router.message(F.text == "🚪 Войти в комнату")
 async def join_room_start(message: types.Message, state: FSMContext):
     logger.info(f"Пользователь {message.from_user.id} нажал 'Войти в комнату'")
     await state.clear()
@@ -389,7 +389,7 @@ async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMConte
         logger.error(f"Ошибка в join_room_wishlist_skip: {e}", exc_info=True)
         await callback.message.answer(f"Ошибка: {e}")
 
-@router.message(F.text == "Управление комнатой")
+@router.message(F.text == "⚙️ Управление комнатой")
 async def manage_room_start(message: types.Message, state: FSMContext):
     logger.info(f"Пользователь {message.from_user.id} нажал 'Управление комнатой'")
     
@@ -731,7 +731,7 @@ async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
 
 # ========== ПОДДЕРЖКА АВТОРА ЧЕРЕЗ ЗВЁЗДЫ TELEGRAM ==========
 
-@router.message(F.text == "Поддержать автора")
+@router.message(F.text == "💰 Поддержать автора")
 async def support_start(message: types.Message, state: FSMContext):
     """Показать меню выбора количества звёзд"""
     await state.clear()
@@ -888,7 +888,7 @@ async def successful_payment(message: types.Message):
 
 # ========== ПОМОЩЬ ==========
 
-@router.message(F.text == "Помощь")
+@router.message(F.text == "❓ Помощь")
 async def help_command(message: types.Message, state: FSMContext):
     """Показать инструкцию по работе с ботом"""
     logger.info(f"Пользователь {message.from_user.id} нажал 'Помощь'")
@@ -978,7 +978,7 @@ async def help_command_text(message: types.Message, state: FSMContext):
         "4. Можно посмотреть, кому даришь, через кнопку 'Кому я дарю подарок?'\n\n"
         
         "ИСКЛЮЧЕНИЯ\n"
-        "Если включён режим исключений, каждый может указать @username супруга/супруги, чтобы они не попались друг другу при жеребьёвке\n\n"
+        "Если включён режим исключений, каждый может указать @username человека, который не попадётся ему при жеребьёвке\n\n"
         
         "ПОДДЕРЖАТЬ АВТОРА\n"
         "Можно отправить звёзды Telegram для поддержки разработки бота\n\n"
