@@ -942,47 +942,6 @@ async def help_universal(message: types.Message, state: FSMContext):
         parse_mode="HTML"
     )
 
-@router.message(F.text == "💰 Поддержать автора" | F.text == "Поддержать автора")
-async def support_universal(message: types.Message, state: FSMContext):
-    """Универсальный обработчик кнопки Поддержать автора"""
-    logger.info(f"💰 Пользователь {message.from_user.id} нажал 'Поддержать автора'")
-    await state.clear()
-    
-    await message.answer(
-        "💖 <b>Поддержать автора</b>\n\n"
-        "Если вам понравился бот, вы можете поддержать его разработку звёздами Telegram!\n\n"
-        "Выберите количество звёзд:\n"
-        "⭐ <b>50</b> — чашка кофе ☕\n"
-        "⭐ <b>100</b> — хороший обед 🍔\n"
-        "⭐ <b>200</b> — большая поддержка 💪\n"
-        "⭐ <b>500</b> — супер-герой! 🦸\n\n"
-        "Или введите своё количество звёзд!\n\n"
-        "🔒 <i>Все данные остаются конфиденциальными.</i>",
-        reply_markup=get_support_kb(),
-        parse_mode="HTML"
-    )
-
-@router.message(F.text == "⚙️ Управление комнатой" | F.text == "Управление комнатой")
-async def manage_universal(message: types.Message, state: FSMContext):
-    """Универсальный обработчик кнопки Управление комнатой"""
-    logger.info(f"⚙️ Пользователь {message.from_user.id} нажал 'Управление комнатой'")
-    await state.clear()
-    
-    rooms = await db.get_user_rooms(message.from_user.id)
-    
-    if not rooms:
-        await message.answer(
-            "❌ Вы не участвуете ни в одной комнате. Создайте или войдите в комнату!",
-            parse_mode="HTML"
-        )
-        return
-    
-    await message.answer(
-        "🏠 <b>Выберите комнату для управления:</b>", 
-        reply_markup=get_rooms_list_kb(rooms),
-        parse_mode="HTML"
-    )
-
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
     logger.info("🔙 Пользователь нажал 'Назад в меню'")
