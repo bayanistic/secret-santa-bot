@@ -14,7 +14,7 @@ def get_main_keyboard():
 def get_skip_inline_kb():
     """Кнопка 'Пропустить' для списка желаний"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="⏭️ Пропустить", callback_data="skip_wishlist")]
+        [InlineKeyboardButton(text="️ Пропустить", callback_data="skip_wishlist")]
     ])
     return kb
 
@@ -74,7 +74,7 @@ def get_room_menu_kb(is_owner: bool, is_started: bool):
             InlineKeyboardButton(text="🎮 Начать игру (Жребий)", callback_data="start_game")
         ])
         kb.inline_keyboard.append([
-            InlineKeyboardButton(text="🗑️ Удалить комнату", callback_data="delete_room_confirm")
+            InlineKeyboardButton(text="️ Удалить комнату", callback_data="delete_room_confirm")
         ])
     
     return kb
