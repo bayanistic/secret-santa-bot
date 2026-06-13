@@ -1,12 +1,13 @@
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
 def get_main_keyboard():
-    """Главная клавиатура с четырьмя кнопками"""
+    """Главная клавиатура с пятью кнопками"""
     kb = ReplyKeyboardMarkup(keyboard=[
         [KeyboardButton(text="🛠️ Создать комнату")],
         [KeyboardButton(text="🚪 Войти в комнату")],
         [KeyboardButton(text="⚙️ Управление комнатой")],
-        [KeyboardButton(text="💰 Поддержать автора")]
+        [KeyboardButton(text=" Поддержать автора")],
+        [KeyboardButton(text="❓ Помощь")]
     ], resize_keyboard=True)
     return kb
 
@@ -90,7 +91,7 @@ def get_rooms_list_kb(rooms):
     for room in rooms:
         kb.inline_keyboard.append([
             InlineKeyboardButton(
-                text=f" {room['room_name']}",
+                text=f"🏠 {room['room_name']}",
                 callback_data=f"select_room_{room['room_id']}"
             )
         ])
