@@ -6,7 +6,7 @@ def get_main_keyboard():
         [KeyboardButton(text="🛠️ Создать комнату")],
         [KeyboardButton(text="🚪 Войти в комнату")],
         [KeyboardButton(text="⚙️ Управление комнатой")],
-        [KeyboardButton(text=" Поддержать автора")],
+        [KeyboardButton(text="💰 Поддержать автора")],
         [KeyboardButton(text="❓ Помощь")]
     ], resize_keyboard=True)
     return kb
