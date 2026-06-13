@@ -933,7 +933,7 @@ async def send_stars_invoice(callback_or_message, star_amount: int, user_id: int
     
     title = f"Благодарность автору — {star_amount} звёзд"
     description = (
-    f"Остался последний шаг! Подтвердите платёж звёздами! 💖"
+        f"Остался последний шаг! Подтвердите платёж звёздами! 💖"
     )
     
     try:
