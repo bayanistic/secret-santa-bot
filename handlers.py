@@ -43,7 +43,7 @@ async def notify_participants(bot, room_id, new_username, new_name, exclude_user
 
 @router.message(CommandStart())
 async def cmd_start(message: types.Message, state: FSMContext):
-    logger.info(f" Получена команда /start от {message.from_user.id}")
+    logger.info(f"📩 Получена команда /start от {message.from_user.id}")
     await state.clear()
     args = message.text.split()
     
@@ -102,7 +102,7 @@ async def cmd_create(message: types.Message, state: FSMContext):
 @router.message(Command("join"))
 async def cmd_join(message: types.Message, state: FSMContext):
     """Команда /join - войти в комнату"""
-    logger.info(f" Пользователь {message.from_user.id} вызвал /join")
+    logger.info(f"🚪 Пользователь {message.from_user.id} вызвал /join")
     await state.clear()
     await message.answer(
         "Введите <b>ID комнаты</b> (6 цифр):",
@@ -194,7 +194,7 @@ async def cmd_help(message: types.Message, state: FSMContext):
         "💰 <b>Поддержка автора</b>\n"
         "Можно отправить звёзды Telegram в знак благодарности за старания автора\n\n"
         
-        "🎄 <b>Приятных праздников!</b> "
+        "🎄 <b>Приятных праздников!</b> 🎅"
     )
     
     await message.answer(
@@ -218,7 +218,7 @@ async def create_room_start(message: types.Message, state: FSMContext):
 
 @router.message(F.text == "🚪 Войти в комнату")
 async def join_room_start(message: types.Message, state: FSMContext):
-    logger.info(f" Пользователь {message.from_user.id} нажал 'Войти в комнату'")
+    logger.info(f"🚪 Пользователь {message.from_user.id} нажал 'Войти в комнату'")
     await state.clear()
     await message.answer(
         "Введите <b>ID комнаты</b> (6 цифр):",
@@ -347,8 +347,38 @@ async def create_room_name_proc(message: types.Message, state: FSMContext):
 async def create_room_exclusions_yes(callback: types.CallbackQuery, state: FSMContext):
     await callback.answer()
     await state.update_data(has_exclusions=True)
+    
+    # Удаляем сообщение с выбором Да/Нет
+    await callback.message.delete()
+    
+    # Первое сообщение
     await callback.message.answer(
-        "✅ Режим с исключениями включён!\n\n"
+        "✅ <b>Режим с исключениями включён!</b>",
+        parse_mode="HTML"
+    )
+    
+    # Второе сообщение с запросом исключения для владельца
+    await callback.message.answer(
+        "🚫 <b>Исключение для вас</b>\n\n"
+        "Укажите <b>@username</b> вашей второй половинки, чтобы этот участник не попался вам при жеребьёвке.\n"
+        "Например: @lena\n\n"
+        "Или нажмите <b>Пропустить</b>, если исключений нет:",
+        reply_markup=get_skip_exclusion_kb(),
+        parse_mode="HTML"
+    )
+    
+    await state.set_state(CreateRoomState.waiting_for_owner_exclusion)
+
+@router.callback_query(F.data == "exclusions_no", CreateRoomState.waiting_for_exclusions_choice)
+async def create_room_exclusions_no(callback: types.CallbackQuery, state: FSMContext):
+    await callback.answer()
+    await state.update_data(has_exclusions=False)
+    
+    # Удаляем сообщение с выбором Да/Нет
+    await callback.message.delete()
+    
+    # Отправляем сообщение со списком желаний
+    await callback.message.answer(
         "Напишите <b>список желаний</b>\n"
         "(или нажмите <b><i>Пропустить</i></b>):",
         reply_markup=get_skip_inline_kb(),
@@ -356,11 +386,37 @@ async def create_room_exclusions_yes(callback: types.CallbackQuery, state: FSMCo
     )
     await state.set_state(CreateRoomState.waiting_for_wishlist)
 
-@router.callback_query(F.data == "exclusions_no", CreateRoomState.waiting_for_exclusions_choice)
-async def create_room_exclusions_no(callback: types.CallbackQuery, state: FSMContext):
+@router.callback_query(F.data == "skip_exclusion", CreateRoomState.waiting_for_owner_exclusion)
+async def create_room_skip_owner_exclusion(callback: types.CallbackQuery, state: FSMContext):
+    """Пропустить исключение для владельца"""
     await callback.answer()
-    await state.update_data(has_exclusions=False)
+    await state.update_data(owner_exclusion=None)
+    
+    # Удаляем сообщение с кнопкой пропуска
+    await callback.message.delete()
+    
+    # Отправляем сообщение со списком желаний
     await callback.message.answer(
+        "Напишите <b>список желаний</b>\n"
+        "(или нажмите <b><i>Пропустить</i></b>):",
+        reply_markup=get_skip_inline_kb(),
+        parse_mode="HTML"
+    )
+    await state.set_state(CreateRoomState.waiting_for_wishlist)
+
+@router.message(CreateRoomState.waiting_for_owner_exclusion)
+async def create_room_owner_exclusion(message: types.Message, state: FSMContext):
+    """Обработка исключения для владельца"""
+    excluded_username = message.text.strip()
+    if not excluded_username.startswith('@'):
+        excluded_username = '@' + excluded_username
+    
+    excluded_username = excluded_username.replace('@', '')
+    
+    await state.update_data(owner_exclusion=excluded_username.lower())
+    
+    # Отправляем сообщение со списком желаний
+    await message.answer(
         "Напишите <b>список желаний</b>\n"
         "(или нажмите <b><i>Пропустить</i></b>):",
         reply_markup=get_skip_inline_kb(),
@@ -379,6 +435,11 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         await db.create_room(room_id, message.from_user.id, data['room_name'], has_exclusions)
         await db.add_participant(room_id, message.from_user.id, data['name'], wishlist, data['username'])
         await set_current_room(state, room_id)
+        
+        # Если есть исключение для владельца, добавляем его в БД
+        if has_exclusions and 'owner_exclusion' in data and data['owner_exclusion']:
+            await db.add_exclusion(room_id, message.from_user.id, data['owner_exclusion'])
+            logger.info(f"✅ Добавлено исключение для владельца {message.from_user.id}: @{data['owner_exclusion']}")
 
         bot_username = os.getenv('BOT_USERNAME')
         invite_link = f"https://t.me/{bot_username}?start={room_id}"
@@ -387,7 +448,7 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         text = (f"✅ <b>Комната создана!</b>\n"
                 f"🏠 <b>{data['room_name']}</b> {exclusions_text}\n\n"
                 f"🔑 <b>ID комнаты:</b> <code>{room_id}</code>\n\n"
-                f" <b>Ссылка для приглашения:</b>\n"
+                f"🔗 <b>Ссылка для приглашения:</b>\n"
                 f"{invite_link}\n\n"
                 f"Отправьте ссылку друзьям!")
         
@@ -411,6 +472,11 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
         await db.create_room(room_id, callback.from_user.id, data['room_name'], has_exclusions)
         await db.add_participant(room_id, callback.from_user.id, data['name'], wishlist, data['username'])
         await set_current_room(state, room_id)
+        
+        # Если есть исключение для владельца, добавляем его в БД
+        if has_exclusions and 'owner_exclusion' in data and data['owner_exclusion']:
+            await db.add_exclusion(room_id, callback.from_user.id, data['owner_exclusion'])
+            logger.info(f"✅ Добавлено исключение для владельца {callback.from_user.id}: @{data['owner_exclusion']}")
 
         bot_username = os.getenv('BOT_USERNAME')
         invite_link = f"https://t.me/{bot_username}?start={room_id}"
@@ -419,7 +485,7 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
         text = (f"✅ <b>Комната создана!</b>\n"
                 f"🏠 <b>{data['room_name']}</b> {exclusions_text}\n\n"
                 f"🔑 <b>ID комнаты:</b> <code>{room_id}</code>\n\n"
-                f" <b>Ссылка для приглашения:</b>\n"
+                f"🔗 <b>Ссылка для приглашения:</b>\n"
                 f"{invite_link}\n\n"
                 f"Отправьте ссылку друзьям!")
         
@@ -600,7 +666,7 @@ async def join_room_wishlist_skip(callback: types.CallbackQuery, state: FSMConte
         logger.info(f"✅ Пользователь {callback.from_user.id} присоединился к комнате {room_id} (пропуск wishlist)")
     except Exception as e:
         logger.error(f"❌ Ошибка в join_room_wishlist_skip: {e}", exc_info=True)
-        await callback.message.answer(f" Ошибка: {e}")
+        await callback.message.answer(f"❌ Ошибка: {e}")
 
 # ========== УПРАВЛЕНИЕ КОМНАТОЙ ==========
 
@@ -634,7 +700,8 @@ async def view_participants(callback: types.CallbackQuery, state: FSMContext):
         return
     
     participants = await db.get_participants(room_id)
-    text = "👥 <b>Участники комнаты:</b>\n\n"    
+    text = "👥 <b>Участники комнаты:</b>\n\n"
+    
     for i, p in enumerate(participants, start=1):
         username = p['username'] if p['username'] else "без_username"
         text += f"{i}. @{username} ({p['name']})\n"
@@ -1049,7 +1116,7 @@ async def successful_payment(message: types.Message):
         await message.answer(
             f"⭐ <b>Спасибо за {payment.total_amount} звёзд!</b>\n\n"
             "Автор рад получить от вас презент! 💖\n"
-            "Спасибо, что цените его труд! ",
+            "Спасибо, что цените его труд! 🙏",
             parse_mode="HTML"
         )
         logger.info(f"⭐ Получены звёзды от {message.from_user.id}: {payment.total_amount} XTR")
