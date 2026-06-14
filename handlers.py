@@ -251,49 +251,34 @@ async def help_button(message: types.Message, state: FSMContext):
 
 # ========== РАЗДЕЛЫ ПОМОЩИ ==========
 
-@router.callback_query(F.data == "help_main")
-async def help_main_callback(callback: types.CallbackQuery, state: FSMContext):
-    """Вернуться к главному меню помощи"""
-    await state.clear()
-    
-    await callback.message.edit_media(
-        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO)),
-        reply_markup=get_help_kb()
-    )
-    await callback.message.edit_caption(
-        caption=(
-            "🎅 <b>Помощь от Санты</b>\n\n"
-            "О чём хотите узнать?\nСанта уже пишет ответ... 🎄"
-        ),
-        parse_mode="HTML"
-    )
-    await callback.answer()
-
 @router.callback_query(F.data == "help_create")
 async def help_create_room(callback: types.CallbackQuery):
     text = (
         "🎁 <b>КАК СОЗДАТЬ КОМНАТУ</b>\n\n"
-        "1️⃣ Нажми <b>🛠️ Создать комнату</b>\n"
+        "1️⃣ Нажми <b>'🛠️ Создать комнату'</b>\n"
         "2️⃣ Введи своё <b>имя</b> или <b>псевдоним</b>\n"
         "3️⃣ Придумай <b>название комнаты</b>\n"
         "4️⃣ Выбери: нужны ли <b>исключения</b>\n"
         "5️⃣ Напиши <b>список желаний</b> <i>(или пропусти)</i>\n"
         "6️⃣ <b>Отправь ссылку</b> друзьям!\n\n"
-        " <i>Санта рад был помочь!</i> 🎅"
+        "🎄 <i>Санта рад был помочь!</i> 🎅"
     )
     
     await callback.message.edit_media(
-        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO)),
-        reply_markup=get_back_to_help_kb()
+        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO))
     )
-    await callback.message.edit_caption(caption=text, parse_mode="HTML")
+    await callback.message.edit_caption(
+        caption=text,
+        reply_markup=get_back_to_help_kb(),
+        parse_mode="HTML"
+    )
     await callback.answer()
 
 @router.callback_query(F.data == "help_join")
 async def help_join_room(callback: types.CallbackQuery):
     text = (
         "🚪 <b>КАК ВОЙТИ В КОМНАТУ</b>\n\n"
-        "1️⃣ Нажми <b>🚪 Войти в комнату</b>\n"
+        "1️⃣ Нажми <b>'🚪 Войти в комнату'</b>\n"
         "2️⃣ Введи <b>ID комнаты</b> <i>(6 цифр)</i>\n<i>или перейди по ссылке</i>\n"
         "3️⃣ Введи своё <b>имя</b>\n"
         "4️⃣ Укажи <b>исключение</b> <i>(если нужно)</i>\n"
@@ -302,10 +287,13 @@ async def help_join_room(callback: types.CallbackQuery):
     )
     
     await callback.message.edit_media(
-        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO)),
-        reply_markup=get_back_to_help_kb()
+        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO))
     )
-    await callback.message.edit_caption(caption=text, parse_mode="HTML")
+    await callback.message.edit_caption(
+        caption=text,
+        reply_markup=get_back_to_help_kb(),
+        parse_mode="HTML"
+    )
     await callback.answer()
 
 @router.callback_query(F.data == "help_start_game")
@@ -313,19 +301,22 @@ async def help_start_game_info(callback: types.CallbackQuery):
     text = (
         "🎮 <b>КАК НАЧАТЬ ИГРУ (ЖЕРЕБЬЁВКА)</b>\n\n"
         "❕ <b>Только владелец комнаты</b> может начать игру!\n\n"
-        "1️⃣ Открой <b>⚙️ Управление комнатой</b>\n"
+        "1️⃣ Открой <b>'⚙️ Управление комнатой'</b>\n"
         "2️⃣ Выбери <b>свою комнату</b>\n"
-        "3️⃣ Нажми <b>🎮 Начать игру (Жребий)</b>\n"
+        "3️⃣ Нажми <b>'🎮 Начать игру (Жребий)'</b>\n"
         "4️⃣ Бот <b>распределит</b>, кто кому дарит\n"
         "5️⃣ Каждый получит <b>личное сообщение</b>\n\n"
         "🎄 <i>Санта рад был помочь!</i> 🎅"
     )
     
     await callback.message.edit_media(
-        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO)),
-        reply_markup=get_back_to_help_kb()
+        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO))
     )
-    await callback.message.edit_caption(caption=text, parse_mode="HTML")
+    await callback.message.edit_caption(
+        caption=text,
+        reply_markup=get_back_to_help_kb(),
+        parse_mode="HTML"
+    )
     await callback.answer()
 
 @router.callback_query(F.data == "help_exclusions")
@@ -336,37 +327,48 @@ async def help_exclusions_info(callback: types.CallbackQuery):
         "💡 <b>Пример:</b>\n"
         "Два человека не хотят дарить друг другу — они указывают <b>@username</b> друг друга.\n\n"
         "📝 <b>Как использовать:</b>\n"
-        "1️⃣ При создании комнаты выбери <b>✅ Да, нужны</b>\n"
+        "1️⃣ При создании комнаты выбери <b>'✅ Да, нужны'</b>\n"
         "2️⃣ Укажи <b>@username</b> человека <i>(например: @lena)</i>\n"
         "3️⃣ Бот <b>не даст</b> вам попасться друг другу!\n\n"
-        " <i>Санта рад был помочь!</i> 🎅"
+        "🎄 <i>Санта рад был помочь!</i> 🎅"
     )
     
     await callback.message.edit_media(
-        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO)),
-        reply_markup=get_back_to_help_kb()
+        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO))
     )
-    await callback.message.edit_caption(caption=text, parse_mode="HTML")
+    await callback.message.edit_caption(
+        caption=text,
+        reply_markup=get_back_to_help_kb(),
+        parse_mode="HTML"
+    )
     await callback.answer()
 
 @router.callback_query(F.data == "help_donate")
 async def help_donate_info(callback: types.CallbackQuery):
     text = (
         "💰 <b>КАК ПОДДЕРЖАТЬ АВТОРА</b>\n\n"
-        "Автор вложил силы и время в создание этого бота! \n\n"
+        "Автор вложил силы и время в создание этого бота! 🎁\n\n"
         "⭐ <b>Поддержать можно звёздами Telegram:</b>\n"
-        "1️⃣ Нажми <b>💰 Поддержать автора</b>\n"
+        "1️⃣ Нажми <b>'💰 Поддержать автора'</b>\n"
         "2️⃣ Выбери <b>количество звёзд</b>:\n"
-        "<i>Или введи своё число</i>\n"
+        "   • <b>50</b> ⭐ — чашка кофе ☕\n"
+        "   • <b>100</b> ⭐ — плотный обед 🍔\n"
+        "   • <b>200</b> ⭐ — хорошая поддержка 💪\n"
+        "   • <b>500</b> ⭐ — достойный вклад! 🔥\n"
+        "   • <i>Или введи своё число</i>\n"
         "3️⃣ <b>Подтверди платёж</b>\n\n"
+        "💖 <b>Спасибо за поддержку!</b>\n\n"
         "🎄 <i>Санта рад был помочь!</i> 🎅"
     )
     
     await callback.message.edit_media(
-        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO)),
-        reply_markup=get_back_to_help_kb()
+        types.InputMediaPhoto(media=FSInputFile(HELP_PHOTO))
     )
-    await callback.message.edit_caption(caption=text, parse_mode="HTML")
+    await callback.message.edit_caption(
+        caption=text,
+        reply_markup=get_back_to_help_kb(),
+        parse_mode="HTML"
+    )
     await callback.answer()
 
 # ========== СОЗДАНИЕ КОМНАТЫ (FSM) ==========
