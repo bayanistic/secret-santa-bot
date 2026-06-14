@@ -123,8 +123,8 @@ def get_help_kb():
     return kb
 
 def get_back_to_help_kb():
-    """Кнопка К разделам"""
+    """🔙 К разделам"""
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔙 Кнопка К разделам", callback_data="help_main")]
+        [InlineKeyboardButton(text="🔙 К разделам", callback_data="help_main")]
     ])
     return kb
