@@ -1,7 +1,7 @@
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
 def get_main_keyboard():
-    """Главная клавиатура"""
+    """Главная клавиатура с пятью кнопками"""
     kb = ReplyKeyboardMarkup(keyboard=[
         [KeyboardButton(text="🛠️ Создать комнату")],
         [KeyboardButton(text="🚪 Войти в комнату")],
@@ -63,7 +63,7 @@ def get_room_menu_kb(is_owner: bool, is_started: bool):
         InlineKeyboardButton(text="✏️ Изменить имя", callback_data="edit_name")
     ])
     kb.inline_keyboard.append([
-        InlineKeyboardButton(text="🎁 Изменить желания", callback_data="edit_wishlist")
+        InlineKeyboardButton(text=" Изменить желания", callback_data="edit_wishlist")
     ])
     kb.inline_keyboard.append([
         InlineKeyboardButton(text="🚪 Покинуть комнату", callback_data="leave_room")
@@ -74,7 +74,7 @@ def get_room_menu_kb(is_owner: bool, is_started: bool):
             InlineKeyboardButton(text="🎮 Начать игру (Жребий)", callback_data="start_game")
         ])
         kb.inline_keyboard.append([
-            InlineKeyboardButton(text="🗑️ Удалить комнату", callback_data="delete_room_confirm")
+            InlineKeyboardButton(text="️ Удалить комнату", callback_data="delete_room_confirm")
         ])
     
     return kb
@@ -107,5 +107,24 @@ def get_delete_confirm_kb():
             InlineKeyboardButton(text="✅ Да, удалить", callback_data="delete_room_yes"),
             InlineKeyboardButton(text="❌ Отмена", callback_data="delete_room_no")
         ]
+    ])
+    return kb
+
+def get_help_kb():
+    """Клавиатура с разделами помощи"""
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🎁 Как создать комнату", callback_data="help_create")],
+        [InlineKeyboardButton(text="🚪 Как войти в комнату", callback_data="help_join")],
+        [InlineKeyboardButton(text="🎮 Как начать игру", callback_data="help_start_game")],
+        [InlineKeyboardButton(text="🚫 Что такое исключения", callback_data="help_exclusions")],
+        [InlineKeyboardButton(text="💰 Как поддержать автора", callback_data="help_donate")],
+        [InlineKeyboardButton(text="🔙 Назад в меню", callback_data="back_to_menu")]
+    ])
+    return kb
+
+def get_back_to_help_kb():
+    """Кнопка назад к помощи"""
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=" Назад к помощи", callback_data="help_main")]
     ])
     return kb
