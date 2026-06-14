@@ -7,7 +7,7 @@ from aiogram.enums import ParseMode
 
 import database as db
 import handlers
-from config import BOT_TOKEN, DATABASE_PATH
+from config import BOT_TOKEN
 
 # ========== НАСТРОЙКА ЛОГИРОВАНИЯ ==========
 
@@ -25,15 +25,9 @@ async def main():
     """Главная функция запуска бота"""
     logger.info("🚀 Запуск бота...")
     
-    # Создаём директорию для базы данных, если её нет
-    db_dir = os.path.dirname(DATABASE_PATH)
-    if db_dir and not os.path.exists(db_dir):
-        os.makedirs(db_dir)
-        logger.info(f"📁 Создана директория для БД: {db_dir}")
-    
-    # Инициализация базы данных
-    logger.info(f"🔄 Инициализация базы данных по пути: {DATABASE_PATH}")
-    await db.init_db(DATABASE_PATH)
+    # Инициализация базы данных (путь уже задан внутри database.py)
+    logger.info("🔄 Инициализация базы данных...")
+    await db.init_db()
     logger.info("✅ База данных инициализирована")
     
     # Создание бота и диспетчера
@@ -51,7 +45,7 @@ async def main():
     # Получение информации о боте
     bot_info = await bot.get_me()
     logger.info(f"✅ Бот @{bot_info.username} запущен!")
-    logger.info(f"📩 Ожидание сообщений...")
+    logger.info("📩 Ожидание сообщений...")
     
     # Запуск polling
     try:
