@@ -13,7 +13,10 @@ from keyboards import (
     get_rooms_list_kb, get_exclusion_yes_no_kb, get_skip_exclusion_kb,
     get_delete_confirm_kb, get_support_kb, get_help_kb, get_back_to_help_kb
 )
-from config import WELCOME_PHOTO, HELP_PHOTO
+from config import (
+    WELCOME_PHOTO, HELP_PHOTO, CREATE_PHOTO, 
+    JOIN_PHOTO, MANAGE_PHOTO, DONATE_PHOTO
+)
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -97,8 +100,9 @@ async def cmd_create(message: types.Message, state: FSMContext):
     """Команда /create - создать комнату"""
     logger.info(f"🛠️ Пользователь {message.from_user.id} вызвал /create")
     await state.clear()
-    await message.answer(
-        "Введите <b>ваше</b> имя или <b>псевдоним</b>:",
+    await message.answer_photo(
+        photo=FSInputFile(CREATE_PHOTO),
+        caption="Введите <b>ваше</b> имя или <b>псевдоним</b>:",
         reply_markup=get_back_kb(),
         parse_mode="HTML"
     )
@@ -109,8 +113,9 @@ async def cmd_join(message: types.Message, state: FSMContext):
     """Команда /join - войти в комнату"""
     logger.info(f"🚪 Пользователь {message.from_user.id} вызвал /join")
     await state.clear()
-    await message.answer(
-        "Введите <b>ID комнаты</b> (6 цифр):",
+    await message.answer_photo(
+        photo=FSInputFile(JOIN_PHOTO),
+        caption="Введите <b>ID комнаты</b> (6 цифр):",
         reply_markup=get_back_kb(),
         parse_mode="HTML"
     )
@@ -131,8 +136,9 @@ async def cmd_manage(message: types.Message, state: FSMContext):
         )
         return
     
-    await message.answer(
-        "🏠 <b>Выберите комнату для управления:</b>", 
+    await message.answer_photo(
+        photo=FSInputFile(MANAGE_PHOTO),
+        caption="🏠 <b>Выберите комнату для управления:</b>",
         reply_markup=get_rooms_list_kb(rooms),
         parse_mode="HTML"
     )
@@ -142,16 +148,19 @@ async def cmd_donate(message: types.Message, state: FSMContext):
     """Команда /donate - поддержка автора"""
     logger.info(f"💖 Пользователь {message.from_user.id} вызвал /donate")
     await state.clear()
-    await message.answer(
-        "💖 <b>Поддержать автора</b>\n\n"
-        "Автор вложил силы и время в создание этого бота для вас.\n"
-        "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
-        "Выберите количество звёзд:\n"
-        "⭐ <b>50</b> — чашка кофе ☕\n"
-        "⭐ <b>100</b> — плотный обед 🍔\n"
-        "⭐ <b>200</b> — хорошая поддержка 💪\n"
-        "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
-        "Или введите своё количество звёзд!\n\n",
+    await message.answer_photo(
+        photo=FSInputFile(DONATE_PHOTO),
+        caption=(
+            "💖 <b>Поддержать автора</b>\n\n"
+            "Автор вложил силы и время в создание этого бота для вас.\n"
+            "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
+            "Выберите количество звёзд:\n"
+            "⭐ <b>50</b> — чашка кофе ☕\n"
+            "⭐ <b>100</b> — плотный обед 🍔\n"
+            "⭐ <b>200</b> — хорошая поддержка 💪\n"
+            "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
+            "Или введите своё количество звёзд!\n\n"
+        ),
         reply_markup=get_support_kb(),
         parse_mode="HTML"
     )
@@ -178,8 +187,9 @@ async def cmd_help(message: types.Message, state: FSMContext):
 async def create_room_start(message: types.Message, state: FSMContext):
     logger.info(f"🛠️ Пользователь {message.from_user.id} нажал 'Создать комнату'")
     await state.clear()
-    await message.answer(
-        "Введите <b>ваше</b> имя или <b>псевдоним</b>:",
+    await message.answer_photo(
+        photo=FSInputFile(CREATE_PHOTO),
+        caption="Введите <b>ваше</b> имя или <b>псевдоним</b>:",
         reply_markup=get_back_kb(),
         parse_mode="HTML"
     )
@@ -189,8 +199,9 @@ async def create_room_start(message: types.Message, state: FSMContext):
 async def join_room_start(message: types.Message, state: FSMContext):
     logger.info(f"🚪 Пользователь {message.from_user.id} нажал 'Войти в комнату'")
     await state.clear()
-    await message.answer(
-        "Введите <b>ID комнаты</b> (6 цифр):",
+    await message.answer_photo(
+        photo=FSInputFile(JOIN_PHOTO),
+        caption="Введите <b>ID комнаты</b> (6 цифр):",
         reply_markup=get_back_kb(),
         parse_mode="HTML"
     )
@@ -209,8 +220,9 @@ async def manage_room_start(message: types.Message, state: FSMContext):
         )
         return
     
-    await message.answer(
-        "🏠 <b>Выберите комнату для управления:</b>", 
+    await message.answer_photo(
+        photo=FSInputFile(MANAGE_PHOTO),
+        caption="🏠 <b>Выберите комнату для управления:</b>",
         reply_markup=get_rooms_list_kb(rooms),
         parse_mode="HTML"
     )
@@ -219,16 +231,19 @@ async def manage_room_start(message: types.Message, state: FSMContext):
 async def support_start(message: types.Message, state: FSMContext):
     """Показать меню выбора количества звёзд"""
     await state.clear()
-    await message.answer(
-        "💖 <b>Поддержать автора</b>\n\n"
-        "Автор вложил силы и время в создание этого бота для вас.\n"
-        "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
-        "Выберите количество звёзд:\n"
-        "⭐ <b>50</b> — чашка кофе ☕\n"
-        "⭐ <b>100</b> — плотный обед 🍔\n"
-        "⭐ <b>200</b> — хорошая поддержка 💪\n"
-        "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
-        "Или введите своё количество звёзд!\n\n",
+    await message.answer_photo(
+        photo=FSInputFile(DONATE_PHOTO),
+        caption=(
+            "💖 <b>Поддержать автора</b>\n\n"
+            "Автор вложил силы и время в создание этого бота для вас.\n"
+            "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
+            "Выберите количество звёзд:\n"
+            "⭐ <b>50</b> — чашка кофе ☕\n"
+            "⭐ <b>100</b> — плотный обед 🍔\n"
+            "⭐ <b>200</b> — хорошая поддержка 💪\n"
+            "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
+            "Или введите своё количество звёзд!\n\n"
+        ),
         reply_markup=get_support_kb(),
         parse_mode="HTML"
     )
