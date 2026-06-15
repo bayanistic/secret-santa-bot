@@ -15,7 +15,8 @@ from keyboards import (
 )
 from config import (
     WELCOME_PHOTO, HELP_PHOTO, CREATE_PHOTO, 
-    JOIN_PHOTO, MANAGE_PHOTO, DONATE_PHOTO
+    JOIN_PHOTO, MANAGE_PHOTO, DONATE_PHOTO,
+    BOT_USERNAME
 )
 
 logger = logging.getLogger(__name__)
@@ -520,7 +521,7 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
             await db.add_exclusion(room_id, message.from_user.id, data['owner_exclusion'])
             logger.info(f"✅ Добавлено исключение для владельца {message.from_user.id}: @{data['owner_exclusion']}")
 
-        bot_username = os.getenv('BOT_USERNAME')
+        bot_username = BOT_USERNAME
         invite_link = f"https://t.me/{bot_username}?start={room_id}"
         
         exclusions_text = "✅ (с исключениями)" if has_exclusions else ""
@@ -556,7 +557,7 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
             await db.add_exclusion(room_id, callback.from_user.id, data['owner_exclusion'])
             logger.info(f"✅ Добавлено исключение для владельца {callback.from_user.id}: @{data['owner_exclusion']}")
 
-        bot_username = os.getenv('BOT_USERNAME')
+        bot_username = BOT_USERNAME
         invite_link = f"https://t.me/{bot_username}?start={room_id}"
         
         exclusions_text = "✅ (с исключениями)" if has_exclusions else ""
@@ -756,7 +757,7 @@ async def select_room(callback: types.CallbackQuery, state: FSMContext):
     room = await db.get_room(room_id)
     is_owner = (room['owner_id'] == callback.from_user.id)
     
-    bot_username = os.getenv('BOT_USERNAME')
+    bot_username = BOT_USERNAME
     room_link = f"https://t.me/{bot_username}?start={room_id}"
     
     await callback.message.answer(
@@ -1055,7 +1056,7 @@ async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
     room = await db.get_room(room_id)
     is_owner = (room['owner_id'] == callback.from_user.id)
     
-    bot_username = os.getenv('BOT_USERNAME')
+    bot_username = BOT_USERNAME
     room_link = f"https://t.me/{bot_username}?start={room_id}"
     
     await callback.message.answer(
