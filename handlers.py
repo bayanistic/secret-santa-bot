@@ -149,19 +149,16 @@ async def cmd_donate(message: types.Message, state: FSMContext):
     """Команда /donate - поддержка автора"""
     logger.info(f"💖 Пользователь {message.from_user.id} вызвал /donate")
     await state.clear()
-    await message.answer_photo(
-        photo=FSInputFile(DONATE_PHOTO),
-        caption=(
-            "💖 <b>Поддержать автора</b>\n\n"
-            "Автор вложил силы и время в создание этого бота для вас.\n"
-            "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
-            "Выберите количество звёзд:\n"
-            "⭐ <b>50</b> — чашка кофе ☕\n"
-            "⭐ <b>100</b> — плотный обед 🍔\n"
-            "⭐ <b>200</b> — хорошая поддержка 💪\n"
-            "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
-            "Или введите своё количество звёзд!\n\n"
-        ),
+    await message.answer(
+        "💖 <b>Поддержать автора</b>\n\n"
+        "Автор вложил силы и время в создание этого бота для вас.\n"
+        "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
+        "Выберите количество звёзд:\n"
+        "⭐ <b>50</b> — чашка кофе ☕\n"
+        "⭐ <b>100</b> — плотный обед 🍔\n"
+        "⭐ <b>200</b> — хорошая поддержка 💪\n"
+        "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
+        "Или введите своё количество звёзд!\n\n",
         reply_markup=get_support_kb(),
         parse_mode="HTML"
     )
@@ -232,19 +229,16 @@ async def manage_room_start(message: types.Message, state: FSMContext):
 async def support_start(message: types.Message, state: FSMContext):
     """Показать меню выбора количества звёзд"""
     await state.clear()
-    await message.answer_photo(
-        photo=FSInputFile(DONATE_PHOTO),
-        caption=(
-            "💖 <b>Поддержать автора</b>\n\n"
-            "Автор вложил силы и время в создание этого бота для вас.\n"
-            "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
-            "Выберите количество звёзд:\n"
-            "⭐ <b>50</b> — чашка кофе ☕\n"
-            "⭐ <b>100</b> — плотный обед 🍔\n"
-            "⭐ <b>200</b> — хорошая поддержка 💪\n"
-            "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
-            "Или введите своё количество звёзд!\n\n"
-        ),
+    await message.answer(
+        "💖 <b>Поддержать автора</b>\n\n"
+        "Автор вложил силы и время в создание этого бота для вас.\n"
+        "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
+        "Выберите количество звёзд:\n"
+        "⭐ <b>50</b> — чашка кофе ☕\n"
+        "⭐ <b>100</b> — плотный обед 🍔\n"
+        "⭐ <b>200</b> — хорошая поддержка 💪\n"
+        "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
+        "Или введите своё количество звёзд!\n\n",
         reply_markup=get_support_kb(),
         parse_mode="HTML"
     )
@@ -521,8 +515,7 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
             await db.add_exclusion(room_id, message.from_user.id, data['owner_exclusion'])
             logger.info(f"✅ Добавлено исключение для владельца {message.from_user.id}: @{data['owner_exclusion']}")
 
-        bot_username = BOT_USERNAME
-        invite_link = f"https://t.me/{bot_username}?start={room_id}"
+        invite_link = f"https://t.me/{BOT_USERNAME}?start={room_id}"
         
         exclusions_text = "✅ (с исключениями)" if has_exclusions else ""
         text = (f"✅ <b>Комната создана!</b>\n"
@@ -557,8 +550,7 @@ async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMCon
             await db.add_exclusion(room_id, callback.from_user.id, data['owner_exclusion'])
             logger.info(f"✅ Добавлено исключение для владельца {callback.from_user.id}: @{data['owner_exclusion']}")
 
-        bot_username = BOT_USERNAME
-        invite_link = f"https://t.me/{bot_username}?start={room_id}"
+        invite_link = f"https://t.me/{BOT_USERNAME}?start={room_id}"
         
         exclusions_text = "✅ (с исключениями)" if has_exclusions else ""
         text = (f"✅ <b>Комната создана!</b>\n"
@@ -757,8 +749,7 @@ async def select_room(callback: types.CallbackQuery, state: FSMContext):
     room = await db.get_room(room_id)
     is_owner = (room['owner_id'] == callback.from_user.id)
     
-    bot_username = BOT_USERNAME
-    room_link = f"https://t.me/{bot_username}?start={room_id}"
+    room_link = f"https://t.me/{BOT_USERNAME}?start={room_id}"
     
     await callback.message.answer(
         f"🏠 Вы выбрали комнату:\n"
@@ -1056,8 +1047,7 @@ async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
     room = await db.get_room(room_id)
     is_owner = (room['owner_id'] == callback.from_user.id)
     
-    bot_username = BOT_USERNAME
-    room_link = f"https://t.me/{bot_username}?start={room_id}"
+    room_link = f"https://t.me/{BOT_USERNAME}?start={room_id}"
     
     await callback.message.answer(
         f"❌ Удаление отменено.\n\n"
