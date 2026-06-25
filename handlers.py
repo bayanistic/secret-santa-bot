@@ -77,7 +77,7 @@ async def cmd_start(message: types.Message, state: FSMContext):
             await set_current_room(state, room_id)
             await message.answer(
                 f"Вы перешли по ссылке в комнату:\n"
-                f" <b>{room['room_name']}</b>\n\n"
+                f"🏠 <b>{room['room_name']}</b>\n\n"
                 f"Введите ваше имя или псевдоним:",
                 reply_markup=get_back_kb(),
                 parse_mode="HTML"
@@ -124,7 +124,7 @@ async def cmd_join(message: types.Message, state: FSMContext):
 
 @router.message(Command("manage"))
 async def cmd_manage(message: types.Message, state: FSMContext):
-    logger.info(f"️ Пользователь {message.from_user.id} вызвал /manage")
+    logger.info(f"⚙️ Пользователь {message.from_user.id} вызвал /manage")
     await state.clear()
     
     rooms = await db.get_user_rooms(message.from_user.id)
@@ -150,10 +150,10 @@ async def cmd_donate(message: types.Message, state: FSMContext):
     await message.answer(
         "💖 <b>Поддержать автора</b>\n\n"
         "Автор вложил силы и время в создание этого бота для вас.\n"
-        "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! \n\n"
+        "Если он оказался полезен — автор будет благодарен за любую поддержку звёздами! 🌟\n\n"
         "Выберите количество звёзд:\n"
         "⭐ <b>50</b> — чашка кофе ☕\n"
-        "⭐ <b>100</b> — плотный обед \n"
+        "⭐ <b>100</b> — плотный обед 🍔\n"
         "⭐ <b>200</b> — хорошая поддержка 💪\n"
         "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
         "Или введите своё количество звёзд!\n\n",
@@ -170,7 +170,7 @@ async def cmd_help(message: types.Message, state: FSMContext):
         photo=FSInputFile(HELP_PHOTO),
         caption=(
             "🎄 <b>О чём хотите узнать?</b>\n"
-            "      <i>Санта уже пишет ответ...</i> ️"
+            "      <i>Санта уже пишет ответ...</i> ✍️"
         ),
         reply_markup=get_help_kb(),
         parse_mode="HTML"
@@ -226,6 +226,7 @@ async def manage_room_start(message: types.Message, state: FSMContext):
 
 @router.message(F.text == "💰 Поддержать автора")
 async def support_start(message: types.Message, state: FSMContext):
+    logger.info(f"💰 Пользователь {message.from_user.id} нажал 'Поддержать автора'")
     await state.clear()
     await message.answer(
         "💖 <b>Поддержать автора</b>\n\n"
@@ -234,14 +235,14 @@ async def support_start(message: types.Message, state: FSMContext):
         "Выберите количество звёзд:\n"
         "⭐ <b>50</b> — чашка кофе ☕\n"
         "⭐ <b>100</b> — плотный обед 🍔\n"
-        "⭐ <b>200</b> — хорошая поддержка \n"
+        "⭐ <b>200</b> — хорошая поддержка 💪\n"
         "⭐ <b>500</b> — достойный вклад в проект! 🔥\n"
         "Или введите своё количество звёзд!\n\n",
         reply_markup=get_support_kb(),
         parse_mode="HTML"
     )
 
-@router.message(F.text == " Помощь")
+@router.message(F.text == "❓ Помощь")
 async def help_button(message: types.Message, state: FSMContext):
     logger.info(f"❓ Пользователь {message.from_user.id} нажал 'Помощь'")
     await state.clear()
@@ -285,7 +286,7 @@ async def help_create_room(callback: types.CallbackQuery):
         "4️⃣ Выбери: нужны ли <b>исключения</b>\n"
         "5️⃣ Напиши <b>список желаний</b> <i>(или пропусти)</i>\n"
         "6️⃣ <b>Отправь ссылку</b> друзьям!\n\n"
-        " <i>Санта рад был помочь!</i> 🎅"
+        "🎄 <i>Санта рад был помочь!</i> 🎅"
     )
     
     await callback.message.edit_media(
@@ -301,8 +302,8 @@ async def help_create_room(callback: types.CallbackQuery):
 @router.callback_query(F.data == "help_join")
 async def help_join_room(callback: types.CallbackQuery):
     text = (
-        " <b>КАК ВОЙТИ В КОМНАТУ</b>\n\n"
-        "1️⃣ Нажми <b>' Войти в комнату'</b>\n"
+        "🚪 <b>КАК ВОЙТИ В КОМНАТУ</b>\n\n"
+        "1️⃣ Нажми <b>'🚪 Войти в комнату'</b>\n"
         "2️⃣ Введи <b>ID комнаты</b> <i>(6 цифр)</i>\n<i>или перейди по ссылке</i>\n"
         "3️⃣ Введи своё <b>имя</b>\n"
         "4️⃣ Укажи <b>исключение</b> <i>(если нужно)</i>\n"
@@ -376,7 +377,7 @@ async def help_donate_info(callback: types.CallbackQuery):
         "1️⃣ Нажми <b>'💰 Поддержать автора'</b>\n"
         "2️⃣ Выбери <b>количество звёзд</b>:\n"
         "   • <b>50</b> ⭐ — чашка кофе ☕\n"
-        "   • <b>100</b>  — плотный обед 🍔\n"
+        "   • <b>100</b> ⭐ — плотный обед 🍔\n"
         "   • <b>200</b> ⭐ — хорошая поддержка 💪\n"
         "   • <b>500</b> ⭐ — достойный вклад! 🔥\n"
         "   • <i>Или введи своё число</i>\n"
@@ -403,13 +404,11 @@ async def create_room_name(message: types.Message, state: FSMContext):
     username = message.from_user.username or "без_username"
     await state.update_data(name=message.text, username=username)
     
-    # Удаляем сообщение пользователя
     try:
         await message.delete()
     except:
         pass
     
-    # Редактируем caption фото
     data = await state.get_data()
     photo_msg_id = data.get('photo_message_id')
     
@@ -428,13 +427,11 @@ async def create_room_name_proc(message: types.Message, state: FSMContext):
     logger.info(f"🏠 Пользователь ввёл название комнаты: {message.text}")
     await state.update_data(room_name=message.text)
     
-    # Удаляем сообщение пользователя
     try:
         await message.delete()
     except:
         pass
     
-    # Редактируем caption фото
     data = await state.get_data()
     photo_msg_id = data.get('photo_message_id')
     
@@ -496,13 +493,11 @@ async def create_room_owner_exclusion(message: types.Message, state: FSMContext)
     
     await state.update_data(owner_exclusion=excluded_username.lower())
     
-    # Удаляем сообщение пользователя
     try:
         await message.delete()
     except:
         pass
     
-    # Редактируем caption фото
     data = await state.get_data()
     photo_msg_id = data.get('photo_message_id')
     
@@ -537,7 +532,7 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         
         exclusions_text = "✅ (с исключениями)" if has_exclusions else ""
         text = (f"✅ <b>Комната создана!</b>\n"
-                f" <b>{data['room_name']}</b> {exclusions_text}\n\n"
+                f"🏠 <b>{data['room_name']}</b> {exclusions_text}\n\n"
                 f"🔑 <b>ID комнаты:</b> <code>{room_id}</code>\n\n"
                 f"🔗 <b>Ссылка для приглашения:</b>\n"
                 f"{invite_link}\n\n"
@@ -548,7 +543,7 @@ async def create_room_wishlist_message(message: types.Message, state: FSMContext
         logger.info(f"✅ Комната {room_id} успешно создана (исключения: {has_exclusions})")
     except Exception as e:
         logger.error(f"❌ Ошибка при создании комнаты (текст): {e}", exc_info=True)
-        await message.answer(f" Ошибка: {e}")
+        await message.answer(f"❌ Ошибка: {e}")
 
 @router.callback_query(F.data == "skip_wishlist", CreateRoomState.waiting_for_wishlist)
 async def create_room_wishlist_skip(callback: types.CallbackQuery, state: FSMContext):
@@ -592,7 +587,6 @@ async def join_room_id(message: types.Message, state: FSMContext):
     room_id = message.text.strip()
     
     if not room_id.isdigit():
-        # Удаляем сообщение пользователя
         try:
             await message.delete()
         except:
@@ -836,11 +830,13 @@ async def select_room(callback: types.CallbackQuery, state: FSMContext):
     
     room_link = f"https://t.me/{BOT_USERNAME}?start={room_id}"
     
-    await callback.message.answer(
-        f" Вы выбрали комнату:\n"
-        f"<b>{room['room_name']}</b>\n\n"
-        f"🔗 <b>Ссылка на комнату:</b>\n"
-        f"{room_link}",
+    await callback.message.edit_caption(
+        caption=(
+            f"🏠 Вы выбрали комнату:\n"
+            f"<b>{room['room_name']}</b>\n\n"
+            f"🔗 <b>Ссылка на комнату:</b>\n"
+            f"{room_link}"
+        ),
         reply_markup=get_room_menu_kb(is_owner=is_owner, is_started=room['is_started']),
         parse_mode="HTML"
     )
@@ -985,7 +981,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
             excluded_user_id = await db.get_user_id_by_username(room_id, excluded)
             if excluded_user_id:
                 exclusions[user_id] = excluded_user_id
-                logger.info(f" Исключение: {user_id} не должен дарить {excluded_user_id}")
+                logger.info(f"🚫 Исключение: {user_id} не должен дарить {excluded_user_id}")
 
     shuffled_ids = user_ids.copy()
     max_attempts = 1000
@@ -1037,7 +1033,7 @@ async def start_game(callback: types.CallbackQuery, state: FSMContext):
                 wishlist_text = "Отсутствует...\n\nПридётся дарить то, что придумаешь.\nУспехов! 🎁"
             
             message_text = (f"🎁 <b>Готовь подарок для:</b>\n"
-                           f" @{target_username} ({target_name})\n\n"
+                           f"👤 @{target_username} ({target_name})\n\n"
                            f"📝 <b>Список желаний:</b>\n"
                            f"{wishlist_text}\n\n"
                            f"Сделайте его счастливым! 🎅")
@@ -1110,7 +1106,7 @@ async def delete_room_yes(callback: types.CallbackQuery, state: FSMContext):
             reply_markup=get_main_keyboard(),
             parse_mode="HTML"
         )
-        logger.info(f"️ Пользователь {callback.from_user.id} удалил комнату {room_id}")
+        logger.info(f"🗑️ Пользователь {callback.from_user.id} удалил комнату {room_id}")
     except Exception as e:
         logger.error(f"❌ Ошибка при удалении комнаты: {e}")
         await callback.message.answer(
@@ -1136,7 +1132,7 @@ async def delete_room_no(callback: types.CallbackQuery, state: FSMContext):
     
     await callback.message.answer(
         f"❌ Удаление отменено.\n\n"
-        f" Вы выбрали комнату:\n"
+        f"🏠 Вы выбрали комнату:\n"
         f"<b>{room['room_name']}</b>\n\n"
         f"🔗 <b>Ссылка на комнату:</b>\n"
         f"{room_link}",
@@ -1252,7 +1248,7 @@ async def process_stars_amount(message: types.Message, state: FSMContext):
         
     except ValueError:
         await message.answer(
-            " Пожалуйста, введите <b>число</b> (например: 150)\n\n"
+            "❌ Пожалуйста, введите <b>число</b> (например: 150)\n\n"
             "Введите количество звёзд от 1 до 10000:",
             parse_mode="HTML"
         )
@@ -1278,7 +1274,7 @@ async def successful_payment(message: types.Message):
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: types.CallbackQuery, state: FSMContext):
-    logger.info(" Пользователь нажал 'Назад в меню'")
+    logger.info("🔙 Пользователь нажал 'Назад в меню'")
     await state.clear()
     await callback.message.answer(
         "Привет! Я бот <b>Тайный Санта</b> 🎅\n"
